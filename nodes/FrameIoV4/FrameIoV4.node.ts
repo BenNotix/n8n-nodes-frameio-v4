@@ -54,6 +54,21 @@ function buildCommentBody(target: IDataObject, fields: IDataObject): void {
 	}
 }
 
+/**
+ * Best-effort file extension for a downloaded rendition, derived from the
+ * response media type (e.g. `image/jpeg` -> `jpg`). Returns undefined when the
+ * media type is missing or does not map to a plausible extension.
+ */
+function extensionFromMimeType(mimeType?: string): string | undefined {
+	const subtype = mimeType?.split(';')[0].trim().split('/')[1];
+	if (subtype === undefined) {
+		return undefined;
+	}
+	const aliases: IDataObject = { jpeg: 'jpg', quicktime: 'mov', 'svg+xml': 'svg' };
+	const extension = ((aliases[subtype] as string) ?? subtype).replace(/^x-/, '');
+	return /^[a-z0-9]{1,5}$/.test(extension) ? extension : undefined;
+}
+
 function splitIds(value: string): string[] {
 	return value
 		.split(',')
@@ -394,6 +409,14 @@ export class FrameIoV4 implements INodeType {
 							if (updateFields.status) {
 								data.status = updateFields.status;
 							}
+							// The API would accept an empty update and silently change nothing
+							if (Object.keys(data).length === 0) {
+								throw new NodeOperationError(
+									this.getNode(),
+									'Please add at least one field to update',
+									{ itemIndex: i },
+								);
+							}
 							const response = await frameIoApiRequest.call(
 								this,
 								'PATCH',
@@ -526,9 +549,12 @@ export class FrameIoV4 implements INodeType {
 								undefined;
 							let fileName = (file.name as string) ?? 'file';
 							if (rendition !== 'original') {
+								// A rendition has its own media type, so replace the original
+								// extension instead of dropping it
 								const dotIndex = fileName.lastIndexOf('.');
 								const baseName = dotIndex > 0 ? fileName.slice(0, dotIndex) : fileName;
-								fileName = `${baseName}_${rendition}`;
+								const extension = extensionFromMimeType(contentType);
+								fileName = `${baseName}_${rendition}${extension ? `.${extension}` : ''}`;
 							}
 							const binaryData = await this.helpers.prepareBinaryData(
 								Buffer.from(downloadResponse.body as Buffer),
@@ -713,10 +739,18 @@ export class FrameIoV4 implements INodeType {
 						} else if (operation === 'getAll') {
 							const fileId = this.getNodeParameter('fileId', i) as string;
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const include = Array.isArray(options.include)
+								? [...(options.include as string[])]
+								: [];
+							const sort = options.sort as string | undefined;
+							// The API requires the owner to be included when sorting by owner
+							if (sort?.startsWith('owner') && !include.includes('owner')) {
+								include.push('owner');
+							}
 							const qs: IDataObject = {};
-							includeToQs(qs, options.include);
-							if (options.sort) {
-								qs.sort = options.sort;
+							includeToQs(qs, include);
+							if (sort) {
+								qs.sort = sort;
 							}
 							if (options.timestampAsTimecode === true) {
 								qs.timestamp_as_timecode = true;
@@ -729,10 +763,18 @@ export class FrameIoV4 implements INodeType {
 							);
 						} else if (operation === 'update') {
 							const commentId = this.getNodeParameter('commentId', i) as string;
-							const text = this.getNodeParameter('text', i) as string;
+							const text = this.getNodeParameter('text', i, '') as string;
 							const updateFields = this.getNodeParameter('updateFields', i, {}) as IDataObject;
-							const data: IDataObject = { text };
+							// The API keeps the current text when it is omitted
+							const data: IDataObject = text === '' ? {} : { text };
 							buildCommentBody(data, updateFields);
+							if (Object.keys(data).length === 0) {
+								throw new NodeOperationError(
+									this.getNode(),
+									'Please enter a new text or add at least one field to update',
+									{ itemIndex: i },
+								);
+							}
 							const response = await frameIoApiRequest.call(
 								this,
 								'PATCH',
@@ -763,7 +805,11 @@ export class FrameIoV4 implements INodeType {
 							) as IDataObject;
 							const data: IDataObject = { type: 'asset', name, access };
 							if (additionalFields.assetIds) {
-								data.asset_ids = splitIds(additionalFields.assetIds as string);
+								const assetIds = splitIds(additionalFields.assetIds as string);
+								// The API rejects an empty array (minItems: 1)
+								if (assetIds.length > 0) {
+									data.asset_ids = assetIds;
+								}
 							}
 							if (additionalFields.description) {
 								data.description = additionalFields.description;
@@ -864,11 +910,19 @@ export class FrameIoV4 implements INodeType {
 						if (operation === 'create') {
 							const folderId = this.getNodeParameter('folderId', i) as string;
 							const fileIds = this.getNodeParameter('fileIds', i) as string;
+							const ids = [...new Set(splitIds(fileIds))];
+							if (ids.length < 2 || ids.length > 10) {
+								throw new NodeOperationError(
+									this.getNode(),
+									`A version stack needs between 2 and 10 distinct file IDs, but ${ids.length} were given`,
+									{ itemIndex: i },
+								);
+							}
 							const response = await frameIoApiRequest.call(
 								this,
 								'POST',
 								`/v4/accounts/${accountId}/folders/${folderId}/version_stacks`,
-								{ data: { file_ids: splitIds(fileIds) } },
+								{ data: { file_ids: ids } },
 							);
 							responseData = response.data as IDataObject;
 						} else if (operation === 'get') {

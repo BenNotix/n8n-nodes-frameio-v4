@@ -9,7 +9,7 @@ import type {
 	IWebhookFunctions,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 
 export const FRAME_IO_BASE_URL = 'https://api.frame.io';
 
@@ -75,6 +75,40 @@ export async function frameIoApiRequest(
 }
 
 /**
+ * Read the opaque `after` cursor out of a `links.next` path.
+ *
+ * The cursor is base64, whose alphabet includes `+`. `URLSearchParams` applies
+ * form decoding and would turn a literal `+` into a space, corrupting the
+ * cursor, so the raw value is taken from the query string and decoded with
+ * `decodeURIComponent`, which is correct whether or not the API percent-encodes
+ * the `+`.
+ */
+export function extractAfterCursor(next: string): string | undefined {
+	const queryStart = next.indexOf('?');
+	if (queryStart === -1) {
+		return undefined;
+	}
+	const match = /(?:^|&)after=([^&]*)/.exec(next.slice(queryStart + 1));
+	if (match === null || match[1] === '') {
+		return undefined;
+	}
+	try {
+		return decodeURIComponent(match[1]);
+	} catch {
+		// Malformed percent-encoding — use the raw value rather than dropping the page
+		return match[1];
+	}
+}
+
+/**
+ * Largest `page_size` the given list endpoint accepts. Asset listings under a
+ * folder allow 500; every other V4 list endpoint caps at 100.
+ */
+function maxPageSize(endpoint: string): number {
+	return /\/folders\/[^/]+\/(children|files|folders|version_stacks)$/.test(endpoint) ? 500 : 100;
+}
+
+/**
  * Fetch all items of a cursor-paginated Frame.io V4 list endpoint.
  * Follows the `after` cursor from `links.next` while preserving the
  * original query parameters (includes, filters, sort).
@@ -88,8 +122,9 @@ export async function frameIoApiRequestAllItems(
 	const returnData: IDataObject[] = [];
 	const baseQuery: IDataObject = { ...qs };
 	if (baseQuery.page_size === undefined) {
-		// 100 is accepted by every V4 list endpoint (asset lists allow up to 500)
-		baseQuery.page_size = 100;
+		const pageSize = maxPageSize(endpoint);
+		// Never request more than the caller needs
+		baseQuery.page_size = limit !== undefined ? Math.min(limit, pageSize) : pageSize;
 	}
 
 	let after: string | undefined;
@@ -108,12 +143,7 @@ export async function frameIoApiRequestAllItems(
 		const links = response.links as IDataObject | undefined;
 		const next = links?.next as string | undefined | null;
 		if (next && items.length > 0) {
-			try {
-				const nextUrl = new URL(next, FRAME_IO_BASE_URL);
-				after = nextUrl.searchParams.get('after') ?? undefined;
-			} catch {
-				after = undefined;
-			}
+			after = extractAfterCursor(next);
 		}
 
 		if (limit !== undefined && returnData.length >= limit) {
@@ -152,6 +182,16 @@ export async function uploadFileParts(
 	buffer: Buffer,
 	mediaType: string,
 ): Promise<void> {
+	// Guard against silently uploading a truncated file if the part sizes ever
+	// stop matching the file size that was announced when creating the file
+	const expected = uploadUrls.reduce((total, part) => total + part.size, 0);
+	if (expected !== buffer.length) {
+		throw new NodeOperationError(
+			this.getNode(),
+			`Frame.io returned upload parts totalling ${expected} bytes for a ${buffer.length} byte file`,
+		);
+	}
+
 	let offset = 0;
 	for (const part of uploadUrls) {
 		const chunk = buffer.subarray(offset, offset + part.size);

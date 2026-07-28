@@ -29,6 +29,17 @@ const RESOURCE_ENDPOINTS: Record<string, string> = {
 	workspace: 'workspaces',
 };
 
+/**
+ * n8n serves test executions from a `…/webhook-test/…` URL and the activated
+ * workflow from `…/webhook/…`, registering a separate Frame.io webhook for
+ * each. A registration must therefore only ever be replaced by one of the same
+ * kind: deleting the production webhook while merely running a test would
+ * silently stop the live trigger.
+ */
+function isTestWebhookUrl(url: string): boolean {
+	return url.includes('/webhook-test/');
+}
+
 function isSignatureValid(secret: string, timestamp: string, rawBody: string, signature: string): boolean {
 	// Reject deliveries older than 5 minutes to prevent replay attacks
 	const age = Math.abs(Date.now() / 1000 - Number(timestamp));
@@ -245,25 +256,33 @@ export class FrameIoV4Trigger implements INodeType {
 				const webhookUrl = this.getNodeWebhookUrl('default') as string;
 				const accountId = this.getNodeParameter('accountId') as string;
 				const workspaceId = this.getNodeParameter('workspaceId') as string;
-
-				if (webhookData.webhookId !== undefined) {
+				// Without the signing secret every delivery would fail verification, and
+				// the secret is only ever returned once — re-register instead of reusing.
+				if (webhookData.webhookId !== undefined && webhookData.secret !== undefined) {
 					try {
 						const response = await frameIoApiRequest.call(
 							this,
 							'GET',
 							`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
 						);
-						const webhook = (response.data ?? {}) as IDataObject;
-						if (webhook.url === webhookUrl) {
+						const registeredUrl = ((response.data ?? {}) as IDataObject).url as
+							| string
+							| undefined;
+						if (registeredUrl === webhookUrl) {
 							return true;
 						}
-						// The n8n webhook URL changed (e.g. domain migration) — remove the
-						// stale registration so create() registers the current URL.
-						await frameIoApiRequest.call(
-							this,
-							'DELETE',
-							`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
-						);
+						// Only replace a registration of the same kind: a mismatch between a
+						// test and a production URL means the other one is still in use.
+						if (
+							registeredUrl !== undefined &&
+							isTestWebhookUrl(registeredUrl) === isTestWebhookUrl(webhookUrl)
+						) {
+							await frameIoApiRequest.call(
+								this,
+								'DELETE',
+								`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
+							);
+						}
 					} catch {
 						// Webhook is gone on the Frame.io side — re-register below
 					}

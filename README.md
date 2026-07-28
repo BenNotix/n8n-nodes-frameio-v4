@@ -21,7 +21,7 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 **Self-hosted n8n:** go to **Settings > Community Nodes > Install**, enter `n8n-nodes-frameio-v4` and confirm.
 
-**Requirements:** n8n version 1.0 or above. To use the action node as a tool for AI Agents on self-hosted n8n, set the environment variable `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`.
+**Requirements:** n8n **1.86.0** or newer (the nodes use the `NodeConnectionTypes` API, which older versions do not provide). To use the action node as a tool for AI Agents on self-hosted n8n, set the environment variable `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`.
 
 ## Credentials
 

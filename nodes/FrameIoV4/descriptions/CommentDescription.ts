@@ -106,10 +106,9 @@ export const commentFields: INodeProperties[] = [
 		typeOptions: {
 			rows: 3,
 		},
-		required: true,
 		default: '',
 		description:
-			'New text of the comment. The Frame.io API requires the text on every update, even when only changing other fields.',
+			'New text of the comment. Leave empty to keep the current text and only change the fields below.',
 		displayOptions: {
 			show: {
 				resource: ['comment'],
