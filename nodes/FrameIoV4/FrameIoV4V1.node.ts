@@ -1,9 +1,8 @@
-/* eslint-disable n8n-nodes-base/node-filename-against-convention */
 /*
- * The filename-convention lint rules strip a trailing "V<digits>" from the file
- * basename (meant for versioned node files like GithubV2.node.ts). The "V4" in
- * FrameIoV4 is part of the product name (Frame.io V4 API) and matches
- * description.name "frameIoV4", so these reports are false positives.
+ * This file is named FrameIoV4V1.node.ts, not FrameIoV4.node.ts: the filename
+ * convention strips a trailing "V<digits>" as a node-version suffix, so the
+ * basename has to end in the node `version` (1) for what remains to match
+ * `description.name` ("frameIoV4"). The node type id is unaffected.
  */
 import type {
 	IDataObject,
@@ -119,7 +118,6 @@ async function waitForUploadCompletion(
 export class FrameIoV4 implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Frame.io V4',
-		// eslint-disable-next-line @n8n/community-nodes/node-filename-against-convention
 		name: 'frameIoV4',
 		icon: { light: 'file:../../icons/frameio.svg', dark: 'file:../../icons/frameio.dark.svg' },
 		group: ['transform'],

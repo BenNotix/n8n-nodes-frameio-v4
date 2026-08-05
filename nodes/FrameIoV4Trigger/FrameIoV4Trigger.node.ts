@@ -56,9 +56,6 @@ function isSignatureValid(secret: string, timestamp: string, rawBody: string, si
 	return timingSafeEqual(expectedBuffer, signatureBuffer);
 }
 
-// Trigger nodes cannot be used as AI tools and `usableAsTool` only accepts `true`,
-// so the property is intentionally absent here.
-// eslint-disable-next-line @n8n/community-nodes/node-usable-as-tool
 export class FrameIoV4Trigger implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Frame.io V4 Trigger',
@@ -73,6 +70,10 @@ export class FrameIoV4Trigger implements INodeType {
 		},
 		inputs: [],
 		outputs: [NodeConnectionTypes.Main],
+		// A trigger has no execute() to call, so it must never be turned into an AI
+		// tool. n8n gates tool generation on the truthiness of this property, so it
+		// is declared and left unset rather than omitted.
+		usableAsTool: undefined,
 		credentials: [
 			{
 				name: 'frameIoV4OAuth2Api',
@@ -283,8 +284,10 @@ export class FrameIoV4Trigger implements INodeType {
 								`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
 							);
 						}
-					} catch {
-						// Webhook is gone on the Frame.io side — re-register below
+					} catch (error) {
+						this.logger.debug('Frame.io webhook not found or stale — will re-register', {
+							error,
+						});
 					}
 					delete webhookData.webhookId;
 					delete webhookData.secret;
@@ -307,8 +310,11 @@ export class FrameIoV4Trigger implements INodeType {
 							);
 						}
 					}
-				} catch {
+				} catch (error) {
 					// Listing may fail on restricted permissions — create() will surface real errors
+					this.logger.debug('Frame.io webhook listing failed — create() will surface errors', {
+						error,
+					});
 				}
 
 				return false;
@@ -368,7 +374,8 @@ export class FrameIoV4Trigger implements INodeType {
 							'DELETE',
 							`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
 						);
-					} catch {
+					} catch (error) {
+						this.logger.debug('Failed to delete the Frame.io webhook', { error });
 						return false;
 					}
 					delete webhookData.webhookId;
@@ -424,8 +431,9 @@ export class FrameIoV4Trigger implements INodeType {
 						`/v4/accounts/${accountRef}/${endpoint}/${resourceInfo.id}`,
 					);
 					returnItem = { ...bodyData, resource_data: response.data as IDataObject };
-				} catch {
+				} catch (error) {
 					// The resource may already be deleted (e.g. *.deleted events) — emit the skinny payload
+					this.logger.debug('Could not resolve the Frame.io resource for this event', { error });
 				}
 			}
 		}
