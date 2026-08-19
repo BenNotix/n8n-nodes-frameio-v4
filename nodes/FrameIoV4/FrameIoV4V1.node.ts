@@ -2,7 +2,10 @@
  * This file is named FrameIoV4V1.node.ts, not FrameIoV4.node.ts: the filename
  * convention strips a trailing "V<digits>" as a node-version suffix, so the
  * basename has to end in the node `version` (1) for what remains to match
- * `description.name` ("frameIoV4"). The node type id is unaffected.
+ * `description.name` ("frameIoV4"). The class MUST carry the same name as the
+ * file: n8n's package loader instantiates `require(file)[<file basename>]`,
+ * so an export named differently makes the whole package fail to load.
+ * The node type id ("frameIoV4") is unaffected by either name.
  */
 import type {
 	IDataObject,
@@ -115,7 +118,7 @@ async function waitForUploadCompletion(
 	}
 }
 
-export class FrameIoV4 implements INodeType {
+export class FrameIoV4V1 implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Frame.io V4',
 		name: 'frameIoV4',
