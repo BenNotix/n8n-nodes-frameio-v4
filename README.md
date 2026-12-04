@@ -65,12 +65,12 @@ V4-migrated accounts that are **not yet** administered via the Adobe Admin Conso
 
 | Resource | Operations |
 |---|---|
-| Account | Get Many |
+| Account | Get Many, Search |
 | Comment | Create, Delete, Get, Get Many, Update |
-| File | Copy, Delete, Download, Get, Get Many, Get Upload Status, Move, Update, Upload |
-| Folder | Create, Delete, Get, Get Many (list contents), Update |
-| Project | Create, Delete, Get, Get Many, Update |
-| Share | Add Asset, Create, Delete, Get, Get Many, Remove Asset, Update |
+| File | Copy, Copy Many, Delete, Download, Get, Get Many, Get Upload Status, Move, Move Many, Update, Upload |
+| Folder | Copy Many, Create, Delete, Get, Get Many (list contents), Move Many, Update |
+| Project | Create, Delete, Get, Get Many, Get Recently Deleted, Update |
+| Share | Add Asset, Create, Delete, Get, Get Activity, Get Assets, Get Many, Remove Asset, Update |
 | User | Get Current User |
 | Version Stack | Create, Get, Get Children, Get Many |
 | Workspace | Create, Delete, Get, Get Many, Update |
@@ -80,6 +80,10 @@ Highlights:
 - **File > Upload** supports both **binary data** from a previous node (multi-part upload to Frame.io storage) and **from URL** (Frame.io downloads it server-side, max 50 GB). An option lets you wait until the upload is fully processed.
 - **File > Download** outputs binary data and lets you pick the rendition: original, high quality, efficient, thumbnails, H.264 180p or scrub sheet.
 - **File > Move** into a version stack adds the file as a new version.
+- **File / Folder > Copy Many and Move Many** handle up to 100 IDs (comma-separated) in a single request.
+- **Account > Search** searches files, version stacks, folders and projects by keyword or in natural language.
+- **Share > Get Assets** returns every asset of a share, including the contents of shared folders; **Share > Get Activity** returns its views, downloads and comments.
+- **Project > Get Recently Deleted** lists the assets deleted from a project, sortable by deletion date or name.
 - **Comment > Create/Update** support timestamps as frame numbers or `HH:MM:SS:FF` timecodes, annotations, durations and PDF pages.
 - Account, workspace and project pickers are searchable dropdowns (with expression support for dynamic IDs).
 - The folder hierarchy starts at a project's `root_folder_id`, returned by **Project > Get**.

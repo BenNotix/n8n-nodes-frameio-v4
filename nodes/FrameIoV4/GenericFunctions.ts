@@ -108,13 +108,16 @@ function maxPageSize(endpoint: string): number {
 /**
  * Fetch all items of a cursor-paginated Frame.io V4 list endpoint.
  * Follows the `after` cursor from `links.next` while preserving the
- * original query parameters (includes, filters, sort).
+ * original query parameters (includes, filters, sort) and, for POST
+ * endpoints such as search, the request body.
  */
 export async function frameIoApiRequestAllItems(
 	this: FrameIoContext,
 	endpoint: string,
 	qs: IDataObject = {},
 	limit?: number,
+	method: IHttpRequestMethods = 'GET',
+	body?: IDataObject,
 ): Promise<IDataObject[]> {
 	const returnData: IDataObject[] = [];
 	const baseQuery: IDataObject = { ...qs };
@@ -132,7 +135,7 @@ export async function frameIoApiRequestAllItems(
 			query.after = after;
 		}
 
-		const response = await frameIoApiRequest.call(this, 'GET', endpoint, undefined, query);
+		const response = await frameIoApiRequest.call(this, method, endpoint, body, query);
 		const items = (response.data as IDataObject[]) ?? [];
 		returnData.push(...items);
 
@@ -159,13 +162,15 @@ export async function frameIoApiListRequest(
 	itemIndex: number,
 	endpoint: string,
 	qs: IDataObject = {},
+	method: IHttpRequestMethods = 'GET',
+	body?: IDataObject,
 ): Promise<IDataObject[]> {
 	const returnAll = this.getNodeParameter('returnAll', itemIndex, false) as boolean;
 	if (returnAll) {
-		return await frameIoApiRequestAllItems.call(this, endpoint, qs);
+		return await frameIoApiRequestAllItems.call(this, endpoint, qs, undefined, method, body);
 	}
 	const limit = this.getNodeParameter('limit', itemIndex, 50) as number;
-	return await frameIoApiRequestAllItems.call(this, endpoint, qs, limit);
+	return await frameIoApiRequestAllItems.call(this, endpoint, qs, limit, method, body);
 }
 
 /**

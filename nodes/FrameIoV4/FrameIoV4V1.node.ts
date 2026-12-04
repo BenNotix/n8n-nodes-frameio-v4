@@ -75,6 +75,36 @@ function splitIds(value: string): string[] {
 		.filter((id) => id.length > 0);
 }
 
+/**
+ * Parse the comma-separated IDs of a bulk copy or move. The API takes between
+ * 1 and 100 distinct IDs per request.
+ */
+function bulkIds(
+	this: IExecuteFunctions,
+	value: string,
+	noun: string,
+	itemIndex: number,
+): string[] {
+	const ids = [...new Set(splitIds(value))];
+	if (ids.length < 1 || ids.length > 100) {
+		throw new NodeOperationError(
+			this.getNode(),
+			`Between 1 and 100 distinct ${noun} IDs are needed, but ${ids.length} were given`,
+			{ itemIndex },
+		);
+	}
+	return ids;
+}
+
+function copyOptionsToQs(qs: IDataObject, options: IDataObject): void {
+	if (options.copyComments && options.copyComments !== 'none') {
+		qs.copy_comments = options.copyComments;
+	}
+	if (options.copyMetadata === true) {
+		qs.copy_metadata = true;
+	}
+}
+
 function includeToQs(qs: IDataObject, include: unknown): void {
 	if (Array.isArray(include) && include.length > 0) {
 		qs.include = include.join(',');
@@ -278,6 +308,28 @@ export class FrameIoV4V1 implements INodeType {
 							qs.sort = options.sort;
 						}
 						responseData = await frameIoApiListRequest.call(this, i, '/v4/accounts', qs);
+					} else if (operation === 'search') {
+						const accountId = this.getNodeParameter('accountId', i) as string;
+						const query = this.getNodeParameter('query', i) as string;
+						const engine = this.getNodeParameter('engine', i) as string;
+						const options = this.getNodeParameter('options', i, {}) as IDataObject;
+						const body: IDataObject = { engine, query };
+						const searchIn = (options.searchIn ?? []) as string[];
+						if (searchIn.length > 0) {
+							body.filters = {
+								files_and_version_stacks: searchIn.includes('files_and_version_stacks'),
+								folders: searchIn.includes('folders'),
+								projects: searchIn.includes('projects'),
+							};
+						}
+						responseData = await frameIoApiListRequest.call(
+							this,
+							i,
+							`/v4/accounts/${accountId}/search`,
+							{},
+							'POST',
+							body,
+						);
 					}
 				} else if (resource === 'user') {
 					if (operation === 'getCurrentUser') {
@@ -405,6 +457,19 @@ export class FrameIoV4V1 implements INodeType {
 								`/v4/accounts/${accountId}/workspaces/${workspaceId}/projects`,
 								qs,
 							);
+						} else if (operation === 'getRecentlyDeleted') {
+							const projectId = this.getNodeParameter('projectId', i) as string;
+							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const qs: IDataObject = {};
+							if (options.sort) {
+								qs.sort = options.sort;
+							}
+							responseData = await frameIoApiListRequest.call(
+								this,
+								i,
+								`/v4/accounts/${accountId}/projects/${projectId}/recently_deleted`,
+								qs,
+							);
 						} else if (operation === 'update') {
 							const projectId = this.getNodeParameter('projectId', i) as string;
 							const updateFields = this.getNodeParameter('updateFields', i, {}) as IDataObject;
@@ -435,7 +500,29 @@ export class FrameIoV4V1 implements INodeType {
 							responseData = response.data as IDataObject;
 						}
 					} else if (resource === 'folder') {
-						if (operation === 'create') {
+						if (operation === 'copyMany') {
+							const folderIds = bulkIds.call(
+								this,
+								this.getNodeParameter('folderIds', i) as string,
+								'folder',
+								i,
+							);
+							const targetFolderId = this.getNodeParameter('targetFolderId', i) as string;
+							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const qs: IDataObject = {};
+							copyOptionsToQs(qs, options);
+							const response = await frameIoApiRequest.call(
+								this,
+								'POST',
+								`/v4/accounts/${accountId}/folders/copy`,
+								{ data: { folder_ids: folderIds, parent_id: targetFolderId } },
+								qs,
+							);
+							// A 202 Accepted (copy continuing in the background) has no result list
+							responseData = Array.isArray(response.data)
+								? (response.data as IDataObject[])
+								: { accepted: true, folder_ids: folderIds, parent_id: targetFolderId };
+						} else if (operation === 'create') {
 							const folderId = this.getNodeParameter('folderId', i) as string;
 							const name = this.getNodeParameter('name', i) as string;
 							const response = await frameIoApiRequest.call(
@@ -484,6 +571,21 @@ export class FrameIoV4V1 implements INodeType {
 								`/v4/accounts/${accountId}/folders/${folderId}/children`,
 								qs,
 							);
+						} else if (operation === 'moveMany') {
+							const folderIds = bulkIds.call(
+								this,
+								this.getNodeParameter('folderIds', i) as string,
+								'folder',
+								i,
+							);
+							const targetFolderId = this.getNodeParameter('targetFolderId', i) as string;
+							const response = await frameIoApiRequest.call(
+								this,
+								'PATCH',
+								`/v4/accounts/${accountId}/folders/move`,
+								{ data: { folder_ids: folderIds, parent_id: targetFolderId } },
+							);
+							responseData = response.data as IDataObject[];
 						} else if (operation === 'update') {
 							const folderId = this.getNodeParameter('folderId', i) as string;
 							const name = this.getNodeParameter('name', i) as string;
@@ -501,12 +603,7 @@ export class FrameIoV4V1 implements INodeType {
 							const targetFolderId = this.getNodeParameter('targetFolderId', i, '') as string;
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;
 							const qs: IDataObject = {};
-							if (options.copyComments && options.copyComments !== 'none') {
-								qs.copy_comments = options.copyComments;
-							}
-							if (options.copyMetadata === true) {
-								qs.copy_metadata = true;
-							}
+							copyOptionsToQs(qs, options);
 							const body = targetFolderId ? { data: { parent_id: targetFolderId } } : undefined;
 							const response = await frameIoApiRequest.call(
 								this,
@@ -516,6 +613,25 @@ export class FrameIoV4V1 implements INodeType {
 								qs,
 							);
 							responseData = response.data as IDataObject;
+						} else if (operation === 'copyMany') {
+							const fileIds = bulkIds.call(
+								this,
+								this.getNodeParameter('fileIds', i) as string,
+								'file',
+								i,
+							);
+							const targetFolderId = this.getNodeParameter('targetFolderId', i) as string;
+							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const qs: IDataObject = {};
+							copyOptionsToQs(qs, options);
+							const response = await frameIoApiRequest.call(
+								this,
+								'POST',
+								`/v4/accounts/${accountId}/files/copy`,
+								{ data: { file_ids: fileIds, parent_id: targetFolderId } },
+								qs,
+							);
+							responseData = response.data as IDataObject[];
 						} else if (operation === 'delete') {
 							const fileId = this.getNodeParameter('fileId', i) as string;
 							await frameIoApiRequest.call(
@@ -624,6 +740,21 @@ export class FrameIoV4V1 implements INodeType {
 								{ data: { parent_id: targetFolderId } },
 							);
 							responseData = response.data as IDataObject;
+						} else if (operation === 'moveMany') {
+							const fileIds = bulkIds.call(
+								this,
+								this.getNodeParameter('fileIds', i) as string,
+								'file',
+								i,
+							);
+							const targetFolderId = this.getNodeParameter('targetFolderId', i) as string;
+							const response = await frameIoApiRequest.call(
+								this,
+								'PATCH',
+								`/v4/accounts/${accountId}/files/move`,
+								{ data: { file_ids: fileIds, parent_id: targetFolderId } },
+							);
+							responseData = response.data as IDataObject[];
 						} else if (operation === 'update') {
 							const fileId = this.getNodeParameter('fileId', i) as string;
 							const name = this.getNodeParameter('name', i) as string;
@@ -855,6 +986,33 @@ export class FrameIoV4V1 implements INodeType {
 								`/v4/accounts/${accountId}/shares/${shareId}`,
 							);
 							responseData = response.data as IDataObject;
+						} else if (operation === 'getActivities') {
+							const shareId = this.getNodeParameter('shareId', i) as string;
+							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const qs: IDataObject = {};
+							if (options.includeUser === true) {
+								qs.include = 'user';
+							}
+							responseData = await frameIoApiListRequest.call(
+								this,
+								i,
+								`/v4/accounts/${accountId}/shares/${shareId}/activities`,
+								qs,
+							);
+						} else if (operation === 'getAssets') {
+							const shareId = this.getNodeParameter('shareId', i) as string;
+							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const qs: IDataObject = {};
+							includeToQs(qs, options.include);
+							if (options.sort) {
+								qs.sort = options.sort;
+							}
+							responseData = await frameIoApiListRequest.call(
+								this,
+								i,
+								`/v4/accounts/${accountId}/shares/${shareId}/assets`,
+								qs,
+							);
 						} else if (operation === 'getAll') {
 							const projectId = this.getNodeParameter('projectId', i) as string;
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;

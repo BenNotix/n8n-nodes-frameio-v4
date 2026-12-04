@@ -35,6 +35,12 @@ export const folderOperations: INodeProperties[] = [
 		},
 		options: [
 			{
+				name: 'Copy Many',
+				value: 'copyMany',
+				description: 'Copy up to 100 folders to a folder in one request',
+				action: 'Copy many folders',
+			},
+			{
 				name: 'Create',
 				value: 'create',
 				description: 'Create a folder inside another folder',
@@ -59,6 +65,12 @@ export const folderOperations: INodeProperties[] = [
 				action: 'Get many folder items',
 			},
 			{
+				name: 'Move Many',
+				value: 'moveMany',
+				description: 'Move up to 100 folders to a folder in one request',
+				action: 'Move many folders',
+			},
+			{
 				name: 'Update',
 				value: 'update',
 				description: 'Rename a folder',
@@ -70,6 +82,72 @@ export const folderOperations: INodeProperties[] = [
 ];
 
 export const folderFields: INodeProperties[] = [
+	// ----------------------------------------
+	//         folder: copyMany, moveMany
+	// ----------------------------------------
+	{
+		displayName: 'Folder IDs',
+		name: 'folderIds',
+		type: 'string',
+		required: true,
+		default: '',
+		description: 'Comma-separated list of up to 100 folder IDs',
+		displayOptions: {
+			show: {
+				resource: ['folder'],
+				operation: ['copyMany', 'moveMany'],
+			},
+		},
+	},
+	{
+		displayName: 'Destination Folder ID',
+		name: 'targetFolderId',
+		type: 'string',
+		required: true,
+		default: '',
+		description: 'ID of the folder to put the folders in',
+		displayOptions: {
+			show: {
+				resource: ['folder'],
+				operation: ['copyMany', 'moveMany'],
+			},
+		},
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add option',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['folder'],
+				operation: ['copyMany'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Copy Comments',
+				name: 'copyComments',
+				type: 'options',
+				options: [
+					{ name: 'All', value: 'all' },
+					{ name: 'Internal', value: 'internal' },
+					{ name: 'None', value: 'none' },
+					{ name: 'Public', value: 'public' },
+				],
+				default: 'none',
+				description: 'Which comments to copy along with the folders',
+			},
+			{
+				displayName: 'Copy Metadata',
+				name: 'copyMetadata',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to copy the metadata of the folders',
+			},
+		],
+	},
 	{
 		displayName: 'Parent Folder ID',
 		name: 'folderId',
