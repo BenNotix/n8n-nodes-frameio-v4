@@ -157,7 +157,7 @@ export const projectFields: INodeProperties[] = [
 					{ name: 'Inactive', value: 'inactive' },
 				],
 				default: 'active',
-				description: 'Status of the project — set to Inactive to archive it',
+				description: 'Status of the project. Set it to Inactive to archive it.',
 			},
 		],
 	},

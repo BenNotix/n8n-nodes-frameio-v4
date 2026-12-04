@@ -40,7 +40,12 @@ function isTestWebhookUrl(url: string): boolean {
 	return url.includes('/webhook-test/');
 }
 
-function isSignatureValid(secret: string, timestamp: string, rawBody: string, signature: string): boolean {
+function isSignatureValid(
+	secret: string,
+	timestamp: string,
+	rawBody: string,
+	signature: string,
+): boolean {
 	// Reject deliveries older than 5 minutes to prevent replay attacks
 	const age = Math.abs(Date.now() / 1000 - Number(timestamp));
 	if (!Number.isFinite(age) || age > 300) {
@@ -74,6 +79,16 @@ export class FrameIoV4Trigger implements INodeType {
 		// tool. n8n gates tool generation on the truthiness of this property, so it
 		// is declared and left unset rather than omitted.
 		usableAsTool: undefined,
+		builderHint: {
+			searchHint:
+				'Starts a workflow on Frame.io V4 webhook events on files, folders, comments, shares, projects, collections and metadata. The webhook is registered automatically on a workspace when the workflow is activated.',
+			relatedNodes: [
+				{
+					nodeType: 'n8n-nodes-frameio-v4.frameIoV4',
+					relationHint: 'Fetches or acts on the file, comment or share the event refers to',
+				},
+			],
+		},
 		credentials: [
 			{
 				name: 'frameIoV4OAuth2Api',
@@ -132,7 +147,7 @@ export class FrameIoV4Trigger implements INodeType {
 						name: 'Server-to-Server',
 						value: 'serverToServer',
 						description:
-							'Adobe IMS client credentials — only for accounts administered via the Adobe Admin Console',
+							'Adobe IMS client credentials, only for accounts administered via the Adobe Admin Console',
 					},
 				],
 				default: 'oAuth2',
@@ -192,7 +207,8 @@ export class FrameIoV4Trigger implements INodeType {
 					{
 						name: 'File Ready',
 						value: 'file.ready',
-						description: 'Fires when an uploaded file has been fully processed (all transcodes done)',
+						description:
+							'Fires when an uploaded file has been fully processed (all transcodes done)',
 					},
 					{ name: 'File Updated', value: 'file.updated' },
 					{
@@ -266,9 +282,7 @@ export class FrameIoV4Trigger implements INodeType {
 							'GET',
 							`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
 						);
-						const registeredUrl = ((response.data ?? {}) as IDataObject).url as
-							| string
-							| undefined;
+						const registeredUrl = ((response.data ?? {}) as IDataObject).url as string | undefined;
 						if (registeredUrl === webhookUrl) {
 							return true;
 						}
@@ -285,7 +299,7 @@ export class FrameIoV4Trigger implements INodeType {
 							);
 						}
 					} catch (error) {
-						this.logger.debug('Frame.io webhook not found or stale — will re-register', {
+						this.logger.debug('Frame.io webhook not found or stale, re-registering', {
 							error,
 						});
 					}
@@ -312,7 +326,7 @@ export class FrameIoV4Trigger implements INodeType {
 					}
 				} catch (error) {
 					// Listing may fail on restricted permissions — create() will surface real errors
-					this.logger.debug('Frame.io webhook listing failed — create() will surface errors', {
+					this.logger.debug('Frame.io webhook listing failed, create() will surface errors', {
 						error,
 					});
 				}
@@ -400,8 +414,7 @@ export class FrameIoV4Trigger implements INodeType {
 			// Frame.io signs the raw request body. n8n exposes it as req.rawBody;
 			// the JSON.stringify fallback is best-effort canonicalization (Frame.io
 			// sends minified JSON) for deployments where rawBody is unavailable.
-			const rawBody =
-				req.rawBody !== undefined ? req.rawBody.toString() : JSON.stringify(bodyData);
+			const rawBody = req.rawBody !== undefined ? req.rawBody.toString() : JSON.stringify(bodyData);
 
 			// Fail closed: a missing secret (e.g. partially lost static data) must
 			// not silently disable verification.
