@@ -30,7 +30,8 @@ export class FrameIoV4ServerToServerApi implements ICredentialType {
 			default: '',
 		},
 		{
-			displayName: 'Server-to-Server authentication is only available for Frame.io V4 accounts administered via the Adobe Admin Console (Enterprise). Create a Server-to-Server credential in the Adobe Developer Console with the Frame.io API added to the project.',
+			displayName:
+				'Server-to-Server authentication is only available for Frame.io V4 accounts administered via the Adobe Admin Console (Enterprise). Create a Server-to-Server credential in the Adobe Developer Console with the Frame.io API added to the project.',
 			name: 'notice',
 			type: 'notice',
 			default: '',

@@ -55,7 +55,7 @@ The connection acts as a "Service Account User" in Frame.io.
 
 ### 3. Legacy Developer Token (transitional)
 
-V4-migrated accounts that are **not yet** administered via the Adobe Admin Console can use a legacy developer token from [developer.frame.io/app/tokens](https://developer.frame.io/app/tokens). Create a **Frame.io V4 Legacy Token API** credential with the token. This is a transitional mechanism — prefer OAuth2.
+V4-migrated accounts that are **not yet** administered via the Adobe Admin Console can use a legacy developer token from the [Frame.io developer console](https://developer.frame.io/app). Create a **Frame.io V4 Legacy Token API** credential with the token. This is a transitional mechanism: prefer OAuth2.
 
 > 💡 All three credentials can also be used with n8n's generic **HTTP Request** node (predefined credential type) to call any Frame.io V4 endpoint this package doesn't cover.
 
@@ -123,8 +123,8 @@ Options:
 ## Resources
 
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/community-nodes/)
-- [Frame.io V4 developer documentation](https://next.developer.frame.io/)
-- [Frame.io V4 API reference](https://next.developer.frame.io/platform/api-reference)
+- [Frame.io V4 developer documentation](https://developer.frame.io/platform/v4/docs)
+- [Frame.io V4 API reference](https://developer.frame.io/platform/v4/api-reference)
 - [Adobe Developer Console](https://developer.adobe.com/console)
 
 ## License

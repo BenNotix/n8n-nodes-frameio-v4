@@ -23,10 +23,7 @@ import { folderFields, folderOperations } from './descriptions/FolderDescription
 import { projectFields, projectOperations } from './descriptions/ProjectDescription';
 import { shareFields, shareOperations } from './descriptions/ShareDescription';
 import { userFields, userOperations } from './descriptions/UserDescription';
-import {
-	versionStackFields,
-	versionStackOperations,
-} from './descriptions/VersionStackDescription';
+import { versionStackFields, versionStackOperations } from './descriptions/VersionStackDescription';
 import { workspaceFields, workspaceOperations } from './descriptions/WorkspaceDescription';
 import {
 	frameIoApiListRequest,
@@ -133,6 +130,17 @@ export class FrameIoV4V1 implements INodeType {
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
+		builderHint: {
+			searchHint:
+				'Manages Frame.io V4 (Adobe) review content: projects, folders, files and uploads, version stacks, comments and review shares. Most operations need an account ID, which the Account resource lists.',
+			relatedNodes: [
+				{
+					nodeType: 'n8n-nodes-frameio-v4.frameIoV4Trigger',
+					relationHint:
+						'Starts a workflow on Frame.io events such as new comments or uploaded files',
+				},
+			],
+		},
 		credentials: [
 			{
 				name: 'frameIoV4OAuth2Api',
@@ -183,7 +191,7 @@ export class FrameIoV4V1 implements INodeType {
 						name: 'Server-to-Server',
 						value: 'serverToServer',
 						description:
-							'Adobe IMS client credentials — only for accounts administered via the Adobe Admin Console',
+							'Adobe IMS client credentials, only for accounts administered via the Adobe Admin Console',
 					},
 				],
 				default: 'oAuth2',
@@ -467,6 +475,9 @@ export class FrameIoV4V1 implements INodeType {
 								qs.type = types.join(',');
 							}
 							includeToQs(qs, options.include);
+							if (options.sort) {
+								qs.sort = options.sort;
+							}
 							responseData = await frameIoApiListRequest.call(
 								this,
 								i,
@@ -640,10 +651,7 @@ export class FrameIoV4V1 implements INodeType {
 								);
 								file = (response.data ?? {}) as IDataObject;
 							} else {
-								const binaryPropertyName = this.getNodeParameter(
-									'binaryPropertyName',
-									i,
-								) as string;
+								const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
 								const binaryData = this.helpers.assertBinaryData(i, binaryPropertyName);
 								const buffer = await this.helpers.getBinaryDataBuffer(i, binaryPropertyName);
 								const name =
@@ -944,6 +952,9 @@ export class FrameIoV4V1 implements INodeType {
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;
 							const qs: IDataObject = {};
 							includeToQs(qs, options.include);
+							if (options.sort) {
+								qs.sort = options.sort;
+							}
 							responseData = await frameIoApiListRequest.call(
 								this,
 								i,
@@ -955,6 +966,9 @@ export class FrameIoV4V1 implements INodeType {
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;
 							const qs: IDataObject = {};
 							includeToQs(qs, options.include);
+							if (options.sort) {
+								qs.sort = options.sort;
+							}
 							responseData = await frameIoApiListRequest.call(
 								this,
 								i,

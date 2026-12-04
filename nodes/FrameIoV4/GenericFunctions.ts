@@ -14,10 +14,7 @@ import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 export const FRAME_IO_BASE_URL = 'https://api.frame.io';
 
 export type FrameIoContext =
-	| IExecuteFunctions
-	| IHookFunctions
-	| ILoadOptionsFunctions
-	| IWebhookFunctions;
+	IExecuteFunctions | IHookFunctions | ILoadOptionsFunctions | IWebhookFunctions;
 
 export function getCredentialTypeName(authentication: string): string {
 	if (authentication === 'serverToServer') {

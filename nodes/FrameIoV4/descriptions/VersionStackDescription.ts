@@ -1,5 +1,21 @@
 import type { INodeProperties, INodePropertyOptions } from 'n8n-workflow';
 
+const sortOptions: INodePropertyOptions[] = [
+	{ name: 'Created (Newest First)', value: 'created_at_desc' },
+	{ name: 'Created (Oldest First)', value: 'created_at_asc' },
+	{ name: 'Name (A to Z)', value: 'name_asc' },
+	{ name: 'Name (Z to A)', value: 'name_desc' },
+	{ name: 'Updated (Newest First)', value: 'updated_at_desc' },
+	{ name: 'Updated (Oldest First)', value: 'updated_at_asc' },
+];
+
+const childSortOptions: INodePropertyOptions[] = [
+	...sortOptions.slice(0, 2),
+	{ name: 'File Size (Largest First)', value: 'file_size_desc' },
+	{ name: 'File Size (Smallest First)', value: 'file_size_asc' },
+	...sortOptions.slice(2),
+];
+
 const includeOptions: INodePropertyOptions[] = [
 	{ name: 'Creator', value: 'creator' },
 	{ name: 'Media Links: Efficient', value: 'media_links.efficient' },
@@ -149,6 +165,24 @@ export const versionStackFields: INodeProperties[] = [
 				default: [],
 				description:
 					'Related data to include in the response. Media links apply to the head version file.',
+			},
+			{
+				displayName: 'Sort',
+				name: 'sort',
+				type: 'options',
+				options: sortOptions,
+				default: 'name_asc',
+				description: 'Order of the returned items',
+				displayOptions: { show: { '/operation': ['getAll'] } },
+			},
+			{
+				displayName: 'Sort',
+				name: 'sort',
+				type: 'options',
+				options: childSortOptions,
+				default: 'name_asc',
+				description: 'Order of the returned items',
+				displayOptions: { show: { '/operation': ['getChildren'] } },
 			},
 		],
 	},

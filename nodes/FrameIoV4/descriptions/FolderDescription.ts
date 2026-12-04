@@ -1,5 +1,14 @@
 import type { INodeProperties, INodePropertyOptions } from 'n8n-workflow';
 
+const sortOptions: INodePropertyOptions[] = [
+	{ name: 'Created (Newest First)', value: 'created_at_desc' },
+	{ name: 'Created (Oldest First)', value: 'created_at_asc' },
+	{ name: 'Name (A to Z)', value: 'name_asc' },
+	{ name: 'Name (Z to A)', value: 'name_desc' },
+	{ name: 'Updated (Newest First)', value: 'updated_at_desc' },
+	{ name: 'Updated (Oldest First)', value: 'updated_at_asc' },
+];
+
 const includeOptions: INodePropertyOptions[] = [
 	{ name: 'Creator', value: 'creator' },
 	{ name: 'Media Links: Efficient', value: 'media_links.efficient' },
@@ -214,6 +223,14 @@ export const folderFields: INodeProperties[] = [
 				options: includeOptions,
 				default: [],
 				description: 'Related data to include in the response. Media links only apply to files.',
+			},
+			{
+				displayName: 'Sort',
+				name: 'sort',
+				type: 'options',
+				options: sortOptions,
+				default: 'name_asc',
+				description: 'Order of the returned items',
 			},
 		],
 	},
