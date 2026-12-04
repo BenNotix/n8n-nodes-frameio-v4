@@ -18,12 +18,74 @@ export const accountOperations: INodeProperties[] = [
 				description: 'List the accounts the authenticated user belongs to',
 				action: 'Get many accounts',
 			},
+			{
+				name: 'Search',
+				value: 'search',
+				description: 'Search the files, version stacks, folders and projects of an account',
+				action: 'Search an account',
+			},
 		],
 		default: 'getAll',
 	},
 ];
 
 export const accountFields: INodeProperties[] = [
+	{
+		displayName: 'Account Name or ID',
+		name: 'accountId',
+		type: 'options',
+		typeOptions: {
+			loadOptionsMethod: 'getAccounts',
+		},
+		required: true,
+		default: '',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+		displayOptions: {
+			show: {
+				resource: ['account'],
+				operation: ['search'],
+			},
+		},
+	},
+	{
+		displayName: 'Query',
+		name: 'query',
+		type: 'string',
+		required: true,
+		default: '',
+		description: 'Text to search for',
+		displayOptions: {
+			show: {
+				resource: ['account'],
+				operation: ['search'],
+			},
+		},
+	},
+	{
+		displayName: 'Search Engine',
+		name: 'engine',
+		type: 'options',
+		options: [
+			{
+				name: 'Keyword',
+				value: 'lexical',
+				description: 'Match the words of the query',
+			},
+			{
+				name: 'Natural Language',
+				value: 'nlp',
+				description: 'Interpret the query as a description, e.g. "red car driving on a highway"',
+			},
+		],
+		default: 'lexical',
+		displayOptions: {
+			show: {
+				resource: ['account'],
+				operation: ['search'],
+			},
+		},
+	},
 	{
 		displayName: 'Return All',
 		name: 'returnAll',
@@ -33,7 +95,7 @@ export const accountFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['account'],
-				operation: ['getAll'],
+				operation: ['getAll', 'search'],
 			},
 		},
 	},
@@ -49,7 +111,7 @@ export const accountFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['account'],
-				operation: ['getAll'],
+				operation: ['getAll', 'search'],
 				returnAll: [false],
 			},
 		},
@@ -79,6 +141,33 @@ export const accountFields: INodeProperties[] = [
 				],
 				default: 'display_name_asc',
 				description: 'Order in which to return the accounts',
+			},
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add option',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['account'],
+				operation: ['search'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Search In',
+				name: 'searchIn',
+				type: 'multiOptions',
+				options: [
+					{ name: 'Files and Version Stacks', value: 'files_and_version_stacks' },
+					{ name: 'Folders', value: 'folders' },
+					{ name: 'Projects', value: 'projects' },
+				],
+				default: [],
+				description: 'Types of results to return. Leave empty to search all of them.',
 			},
 		],
 	},

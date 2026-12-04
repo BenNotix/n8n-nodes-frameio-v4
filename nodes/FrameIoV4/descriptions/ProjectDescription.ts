@@ -37,6 +37,12 @@ export const projectOperations: INodeProperties[] = [
 				action: 'Get many projects',
 			},
 			{
+				name: 'Get Recently Deleted',
+				value: 'getRecentlyDeleted',
+				description: 'List the files, folders and version stacks recently deleted from a project',
+				action: 'Get recently deleted assets of a project',
+			},
+			{
 				name: 'Update',
 				value: 'update',
 				description: 'Update a project',
@@ -81,7 +87,7 @@ export const projectFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['project'],
-				operation: ['delete', 'get', 'update'],
+				operation: ['delete', 'get', 'getRecentlyDeleted', 'update'],
 			},
 		},
 	},
@@ -170,7 +176,7 @@ export const projectFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['project'],
-				operation: ['getAll'],
+				operation: ['getAll', 'getRecentlyDeleted'],
 			},
 		},
 	},
@@ -186,7 +192,7 @@ export const projectFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['project'],
-				operation: ['getAll'],
+				operation: ['getAll', 'getRecentlyDeleted'],
 				returnAll: [false],
 			},
 		},
@@ -245,6 +251,34 @@ export const projectFields: INodeProperties[] = [
 				],
 				default: 'name_asc',
 				description: 'Order in which to return the projects',
+			},
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add option',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['project'],
+				operation: ['getRecentlyDeleted'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Sort',
+				name: 'sort',
+				type: 'options',
+				options: [
+					{ name: 'Deleted (Newest First)', value: 'deleted_at_desc' },
+					{ name: 'Deleted (Oldest First)', value: 'deleted_at_asc' },
+					{ name: 'Name (A to Z)', value: 'name_asc' },
+					{ name: 'Name (Z to A)', value: 'name_desc' },
+				],
+				default: 'deleted_at_desc',
+				description: 'Order of the returned assets',
 			},
 		],
 	},

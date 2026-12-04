@@ -32,6 +32,12 @@ export const fileOperations: INodeProperties[] = [
 				action: 'Copy a file',
 			},
 			{
+				name: 'Copy Many',
+				value: 'copyMany',
+				description: 'Copy up to 100 files to a folder in one request',
+				action: 'Copy many files',
+			},
+			{
 				name: 'Delete',
 				value: 'delete',
 				description: 'Delete a file',
@@ -66,6 +72,12 @@ export const fileOperations: INodeProperties[] = [
 				value: 'move',
 				description: 'Move a file to a folder or version stack',
 				action: 'Move a file',
+			},
+			{
+				name: 'Move Many',
+				value: 'moveMany',
+				description: 'Move up to 100 files to a folder in one request',
+				action: 'Move many files',
 			},
 			{
 				name: 'Update',
@@ -472,6 +484,72 @@ export const fileFields: INodeProperties[] = [
 				type: 'boolean',
 				default: false,
 				description: 'Whether to copy the metadata of the file',
+			},
+		],
+	},
+	// ----------------------------------------
+	//         file: copyMany, moveMany
+	// ----------------------------------------
+	{
+		displayName: 'File IDs',
+		name: 'fileIds',
+		type: 'string',
+		required: true,
+		default: '',
+		description: 'Comma-separated list of up to 100 file IDs',
+		displayOptions: {
+			show: {
+				resource: ['file'],
+				operation: ['copyMany', 'moveMany'],
+			},
+		},
+	},
+	{
+		displayName: 'Destination Folder ID',
+		name: 'targetFolderId',
+		type: 'string',
+		required: true,
+		default: '',
+		description: 'ID of the folder to put the files in',
+		displayOptions: {
+			show: {
+				resource: ['file'],
+				operation: ['copyMany', 'moveMany'],
+			},
+		},
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add option',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['file'],
+				operation: ['copyMany'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Copy Comments',
+				name: 'copyComments',
+				type: 'options',
+				options: [
+					{ name: 'All', value: 'all' },
+					{ name: 'Internal', value: 'internal' },
+					{ name: 'None', value: 'none' },
+					{ name: 'Public', value: 'public' },
+				],
+				default: 'none',
+				description: 'Which comments to copy along with the files',
+			},
+			{
+				displayName: 'Copy Metadata',
+				name: 'copyMetadata',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to copy the metadata of the files',
 			},
 		],
 	},
