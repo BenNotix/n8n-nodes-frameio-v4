@@ -18,13 +18,6 @@ export class FrameIoV4LegacyTokenApi implements ICredentialType {
 
 	properties: INodeProperties[] = [
 		{
-			displayName:
-				'Legacy developer tokens only work for V4-migrated Frame.io accounts that are not yet administered via the Adobe Admin Console. They are a transitional mechanism: prefer OAuth2 when possible.',
-			name: 'notice',
-			type: 'notice',
-			default: '',
-		},
-		{
 			displayName: 'Developer Token',
 			name: 'token',
 			type: 'string',
@@ -32,7 +25,7 @@ export class FrameIoV4LegacyTokenApi implements ICredentialType {
 			required: true,
 			default: '',
 			description:
-				'Legacy developer token created in the Frame.io developer console (https://developer.frame.io/app)',
+				'Legacy developer token created in the Frame.io developer console (https://developer.frame.io/app). See the README for the accounts that support it.',
 		},
 	];
 

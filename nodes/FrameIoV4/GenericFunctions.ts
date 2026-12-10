@@ -92,7 +92,7 @@ export function extractAfterCursor(next: string): string | undefined {
 	try {
 		return decodeURIComponent(match[1]);
 	} catch {
-		// Malformed percent-encoding — use the raw value rather than dropping the page
+		// Malformed percent-encoding - use the raw value rather than dropping the page
 		return match[1];
 	}
 }

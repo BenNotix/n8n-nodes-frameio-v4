@@ -4,16 +4,16 @@
 [![npm downloads](https://img.shields.io/npm/dm/n8n-nodes-frameio-v4.svg)](https://www.npmjs.com/package/n8n-nodes-frameio-v4)
 [![License: MIT](https://img.shields.io/npm/l/n8n-nodes-frameio-v4.svg)](LICENSE.md)
 
-This is an n8n community node package for the **[Frame.io](https://frame.io) V4 API** (Adobe). It lets you automate Frame.io — the cloud-based video review and collaboration platform — natively from your [n8n](https://n8n.io) workflows, similar to the official Frame.io V4 apps for Zapier and Make.
+This is an n8n community node package for the **[Frame.io](https://frame.io) V4 API** (Adobe). It lets you automate Frame.io - the cloud-based video review and collaboration platform - natively from your [n8n](https://n8n.io) workflows, similar to the official Frame.io V4 apps for Zapier and Make.
 
 It ships two nodes:
 
-- **Frame.io V4** — actions on accounts, workspaces, projects, folders, files (including uploads and downloads), comments, shares and version stacks
-- **Frame.io V4 Trigger** — starts workflows on any of the 30 Frame.io V4 webhook events, with HMAC signature verification
+- **Frame.io V4** - actions on accounts, workspaces, projects, folders, files (including uploads and downloads), comments, shares and version stacks
+- **Frame.io V4 Trigger** - starts workflows on any of the 30 Frame.io V4 webhook events, with HMAC signature verification
 
 > ⚠️ This package targets the **V4 API** (`api.frame.io/v4`) used by Frame.io V4 accounts signed in with an Adobe ID. It does not work with legacy Frame.io (V2/V3 API) accounts.
 
-[Installation](#installation) · [Credentials](#credentials) · [Nodes & operations](#nodes--operations) · [Usage examples](#usage-examples) · [Limitations](#known-limitations) · [Resources](#resources)
+[Installation](#installation) · [Credentials](#credentials) · [Nodes & operations](#nodes--operations) · [Usage examples](#usage-examples) · [Limitations](#known-limitations) · [Version 1.2.1](#version-121) · [Resources](#resources)
 
 ## Installation
 
@@ -25,7 +25,7 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 ## Credentials
 
-The nodes support three authentication methods. **OAuth2** is the right choice for most users.
+The nodes support three authentication methods. **OAuth2** is the right choice for most users. Each credential dialog links to this section.
 
 ### 1. OAuth2 (recommended)
 
@@ -45,17 +45,23 @@ Notes:
 
 ### 2. Server-to-Server (Enterprise)
 
-For Frame.io V4 accounts **administered via the Adobe Admin Console** (Enterprise), you can use Adobe IMS client credentials — no user login, tokens are fetched automatically:
+Server-to-Server authentication is only available for Frame.io V4 accounts **administered via the Adobe Admin Console** (Enterprise). For these accounts, you can use Adobe IMS client credentials - no user login, tokens are fetched automatically:
 
 1. In the [Adobe Admin Console](https://adminconsole.adobe.com), make sure your user has a Developer role and the **Frame.io S2S API** product assigned.
-2. In the Adobe Developer Console, create a **new** project → Add API → Frame.io API → **Server-to-Server Authentication**. (S2S cannot be added to an existing project — create a fresh one.)
+2. In the Adobe Developer Console, create a **new** project → Add API → Frame.io API → **Server-to-Server Authentication**. (S2S cannot be added to an existing project - create a fresh one.)
 3. Copy the Client ID and Client Secret into a **Frame.io V4 Server-to-Server API** credential in n8n.
+4. Optional: change **Scope** only if your Adobe project needs other scopes. The default is `openid,AdobeID,frame.s2s.all`.
 
 The connection acts as a "Service Account User" in Frame.io.
 
 ### 3. Legacy Developer Token (transitional)
 
-V4-migrated accounts that are **not yet** administered via the Adobe Admin Console can use a legacy developer token from the [Frame.io developer console](https://developer.frame.io/app). Create a **Frame.io V4 Legacy Token API** credential with the token. This is a transitional mechanism: prefer OAuth2.
+Legacy developer tokens only work for V4-migrated Frame.io accounts that are **not yet** administered via the Adobe Admin Console. Accounts that are administered via the Adobe Admin Console must use OAuth2 or Server-to-Server.
+
+1. Create a token in the [Frame.io developer console](https://developer.frame.io/app).
+2. Create a **Frame.io V4 Legacy Token API** credential in n8n and paste the token.
+
+This is a transitional mechanism: prefer OAuth2 when possible.
 
 > 💡 All three credentials can also be used with n8n's generic **HTTP Request** node (predefined credential type) to call any Frame.io V4 endpoint this package doesn't cover.
 
@@ -88,9 +94,25 @@ Highlights:
 - Account, workspace and project pickers are searchable dropdowns (with expression support for dynamic IDs).
 - The folder hierarchy starts at a project's `root_folder_id`, returned by **Project > Get**.
 
+#### Optional fields
+
+Required fields are always shown on the node. Optional fields are in the **Options**, **Additional Fields** or **Update Fields** collection of each operation. Click **Add option** or **Add Field** to set them. These optional fields are in a collection:
+
+| Operation | Field | Collection | Default when not set |
+|---|---|---|---|
+| Account > Search | Search Engine | Options | Keyword |
+| Comment > Update | Text | Update Fields | Keep the current text |
+| File > Copy | Destination Folder ID | Options | Same folder as the file |
+| File > Download | Rendition | Options | Original |
+| File > Upload (Binary Data) | File Name | Options | File name of the binary data |
+| Folder > Get Many | Types | Options | All types |
+| Share > Create | Access | Additional Fields | Public |
+
+List operations (**Get Many**, **Search**, **Get Children**, **Get Assets**, **Get Activity**, **Get Recently Deleted**) have **Return All** and **Limit** only. The node follows the Frame.io pagination cursor itself.
+
 ### Frame.io V4 Trigger
 
-Registers a webhook on the selected **workspace** and fires on the events you choose — all 30 V4 events are available, including:
+Registers a webhook on the selected **workspace** and fires on the events you choose - all 30 V4 events are available, including:
 
 `file.created`, `file.ready`, `file.upload.completed`, `file.versioned`, `comment.created`, `comment.completed`, `project.created`, `share.viewed`, `metadata.value.updated`, …
 
@@ -103,26 +125,47 @@ Options:
 
 **Post to Slack when a video is ready for review**
 
-1. *Frame.io V4 Trigger* — event `file.ready`, Resolve Data on
-2. *Slack* — post `{{$json.resource_data.name}}` and `{{$json.resource_data.view_url}}`
+1. *Frame.io V4 Trigger* - event `file.ready`, Resolve Data on
+2. *Slack* - post `{{$json.resource_data.name}}` and `{{$json.resource_data.view_url}}`
 
 **Upload render outputs and share them**
 
 1. *(any node producing binary data, e.g. HTTP Request / FTP)*
-2. *Frame.io V4* — File > Upload (Binary Data, Wait for Upload on)
-3. *Frame.io V4* — Share > Create with `asset_ids` = `{{$json.id}}`
+2. *Frame.io V4* - File > Upload (Binary Data, Wait for Upload on)
+3. *Frame.io V4* - Share > Create with `asset_ids` = `{{$json.id}}`
 
 **Log every new comment to a Google Sheet**
 
-1. *Frame.io V4 Trigger* — event `comment.created`
-2. *Google Sheets* — append `{{$json.resource_data.text}}`, `{{$json.resource_data.timestamp}}`
+1. *Frame.io V4 Trigger* - event `comment.created`
+2. *Google Sheets* - append `{{$json.resource_data.text}}`, `{{$json.resource_data.timestamp}}`
 
 ## Known limitations
 
-- **Comment replies cannot be created** — the V4 API doesn't expose reply creation yet (replies are readable via the *Include > Replies* option on Comment > Get/Get Many).
+- **Comment replies cannot be created** - the V4 API doesn't expose reply creation yet (replies are readable via the *Include > Replies* option on Comment > Get/Get Many).
 - Shares only support the V4 `asset` type with `public`/`secure` access (V2-style review links/presentations don't exist in V4).
-- Some write endpoints are rate-limited by Frame.io to 10 calls/min per user — large loops may hit HTTP 429.
+- Some write endpoints are rate-limited by Frame.io to 10 calls/min per user - large loops may hit HTTP 429.
 - Webhook events fire for **all projects of the selected workspace**; filter by `project.id` in your workflow if needed.
+
+## Version 1.2.1
+
+Version 1.2.1 moves these optional fields from the top level of the node into a collection, to meet the n8n community node guidelines:
+
+- **Account > Search**: Search Engine is now in **Options**.
+- **Comment > Update**: Text is now in **Update Fields**.
+- **File > Copy**: Destination Folder ID is now in **Options**.
+- **File > Download**: Rendition is now in **Options**.
+- **File > Upload** (Binary Data): File Name is now in **Options**.
+- **Folder > Get Many**: Types is now in **Options**.
+- **Share > Create**: Access is now in **Additional Fields**.
+
+**Action required:** if an existing workflow sets one of these fields, set it again in its new collection. Until you do, the node ignores the old value and uses the default from the table in [Optional fields](#optional-fields). A Comment > Update node that only set Text stops with an error until you add Text to Update Fields.
+
+Other changes:
+
+- The trigger now stops with an error when Frame.io returns an error other than 404 while it checks, creates or deletes its webhook. Before, the trigger ignored these errors.
+- The trigger also rejects `127.0.0.1` and `[::1]` webhook URLs, as it already did for `localhost`.
+- File > Download shows a clear error when the download of the rendition fails.
+- The credential dialogs no longer show setup notices. The setup steps are in [Credentials](#credentials).
 
 ## Resources
 

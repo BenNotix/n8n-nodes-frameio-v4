@@ -96,26 +96,6 @@ export const commentFields: INodeProperties[] = [
 			},
 		},
 	},
-	// ----------------------------------------
-	//             comment: update
-	// ----------------------------------------
-	{
-		displayName: 'Text',
-		name: 'text',
-		type: 'string',
-		typeOptions: {
-			rows: 3,
-		},
-		default: '',
-		description:
-			'New text of the comment. Leave empty to keep the current text and only change the fields below.',
-		displayOptions: {
-			show: {
-				resource: ['comment'],
-				operation: ['update'],
-			},
-		},
-	},
 	{
 		displayName: 'Additional Fields',
 		name: 'additionalFields',
@@ -221,6 +201,16 @@ export const commentFields: INodeProperties[] = [
 				},
 				default: 1,
 				description: 'Document page the comment is placed on. Only allowed for PDF files.',
+			},
+			{
+				displayName: 'Text',
+				name: 'text',
+				type: 'string',
+				typeOptions: {
+					rows: 3,
+				},
+				default: '',
+				description: 'New text of the comment',
 			},
 			{
 				displayName: 'Timestamp',

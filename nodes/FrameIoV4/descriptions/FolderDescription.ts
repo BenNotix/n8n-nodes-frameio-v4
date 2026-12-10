@@ -207,24 +207,6 @@ export const folderFields: INodeProperties[] = [
 		},
 	},
 	{
-		displayName: 'Types',
-		name: 'types',
-		type: 'multiOptions',
-		options: [
-			{ name: 'File', value: 'file' },
-			{ name: 'Folder', value: 'folder' },
-			{ name: 'Version Stack', value: 'version_stack' },
-		],
-		default: [],
-		description: 'Only return items of these types',
-		displayOptions: {
-			show: {
-				resource: ['folder'],
-				operation: ['getAll'],
-			},
-		},
-	},
-	{
 		displayName: 'Return All',
 		name: 'returnAll',
 		type: 'boolean',
@@ -309,6 +291,18 @@ export const folderFields: INodeProperties[] = [
 				options: sortOptions,
 				default: 'name_asc',
 				description: 'Order of the returned items',
+			},
+			{
+				displayName: 'Types',
+				name: 'types',
+				type: 'multiOptions',
+				options: [
+					{ name: 'File', value: 'file' },
+					{ name: 'Folder', value: 'folder' },
+					{ name: 'Version Stack', value: 'version_stack' },
+				],
+				default: [],
+				description: 'Only return items of these types. Leave empty to return all of them.',
 			},
 		],
 	},

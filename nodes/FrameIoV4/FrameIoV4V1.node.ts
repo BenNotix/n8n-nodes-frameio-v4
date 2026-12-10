@@ -13,6 +13,7 @@ import type {
 	INodeExecutionData,
 	INodeType,
 	INodeTypeDescription,
+	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
@@ -311,9 +312,8 @@ export class FrameIoV4V1 implements INodeType {
 					} else if (operation === 'search') {
 						const accountId = this.getNodeParameter('accountId', i) as string;
 						const query = this.getNodeParameter('query', i) as string;
-						const engine = this.getNodeParameter('engine', i) as string;
 						const options = this.getNodeParameter('options', i, {}) as IDataObject;
-						const body: IDataObject = { engine, query };
+						const body: IDataObject = { engine: options.engine ?? 'lexical', query };
 						const searchIn = (options.searchIn ?? []) as string[];
 						if (searchIn.length > 0) {
 							body.filters = {
@@ -555,8 +555,8 @@ export class FrameIoV4V1 implements INodeType {
 							responseData = response.data as IDataObject;
 						} else if (operation === 'getAll') {
 							const folderId = this.getNodeParameter('folderId', i) as string;
-							const types = this.getNodeParameter('types', i, []) as string[];
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const types = (options.types ?? []) as string[];
 							const qs: IDataObject = {};
 							if (types.length > 0) {
 								qs.type = types.join(',');
@@ -600,8 +600,8 @@ export class FrameIoV4V1 implements INodeType {
 					} else if (resource === 'file') {
 						if (operation === 'copy') {
 							const fileId = this.getNodeParameter('fileId', i) as string;
-							const targetFolderId = this.getNodeParameter('targetFolderId', i, '') as string;
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const targetFolderId = ((options.targetFolderId as string) ?? '').trim();
 							const qs: IDataObject = {};
 							copyOptionsToQs(qs, options);
 							const body = targetFolderId ? { data: { parent_id: targetFolderId } } : undefined;
@@ -642,8 +642,9 @@ export class FrameIoV4V1 implements INodeType {
 							responseData = { success: true };
 						} else if (operation === 'download') {
 							const fileId = this.getNodeParameter('fileId', i) as string;
-							const rendition = this.getNodeParameter('rendition', i) as string;
 							const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
+							const options = this.getNodeParameter('options', i, {}) as IDataObject;
+							const rendition = (options.rendition as string) || 'original';
 							const response = await frameIoApiRequest.call(
 								this,
 								'GET',
@@ -664,12 +665,20 @@ export class FrameIoV4V1 implements INodeType {
 									{ itemIndex: i },
 								);
 							}
-							const downloadResponse = await this.helpers.httpRequest({
-								method: 'GET',
-								url: downloadUrl,
-								encoding: 'arraybuffer',
-								returnFullResponse: true,
-							});
+							let downloadResponse;
+							try {
+								downloadResponse = await this.helpers.httpRequest({
+									method: 'GET',
+									url: downloadUrl,
+									encoding: 'arraybuffer',
+									returnFullResponse: true,
+								});
+							} catch (error) {
+								throw new NodeApiError(this.getNode(), error as JsonObject, {
+									message: `Downloading the "${rendition}" rendition of the file failed`,
+									itemIndex: i,
+								});
+							}
 							const responseHeaders = (downloadResponse.headers ?? {}) as IDataObject;
 							const contentType =
 								(responseHeaders['content-type'] as string) ??
@@ -786,9 +795,7 @@ export class FrameIoV4V1 implements INodeType {
 								const binaryData = this.helpers.assertBinaryData(i, binaryPropertyName);
 								const buffer = await this.helpers.getBinaryDataBuffer(i, binaryPropertyName);
 								const name =
-									(this.getNodeParameter('fileName', i, '') as string) ||
-									binaryData.fileName ||
-									'unnamed';
+									((options.fileName as string) ?? '').trim() || binaryData.fileName || 'unnamed';
 								const response = await frameIoApiRequest.call(
 									this,
 									'POST',
@@ -903,15 +910,15 @@ export class FrameIoV4V1 implements INodeType {
 							);
 						} else if (operation === 'update') {
 							const commentId = this.getNodeParameter('commentId', i) as string;
-							const text = this.getNodeParameter('text', i, '') as string;
 							const updateFields = this.getNodeParameter('updateFields', i, {}) as IDataObject;
+							const text = (updateFields.text as string) ?? '';
 							// The API keeps the current text when it is omitted
 							const data: IDataObject = text === '' ? {} : { text };
 							buildCommentBody(data, updateFields);
 							if (Object.keys(data).length === 0) {
 								throw new NodeOperationError(
 									this.getNode(),
-									'Please enter a new text or add at least one field to update',
+									'Please add at least one field to update',
 									{ itemIndex: i },
 								);
 							}
@@ -937,13 +944,16 @@ export class FrameIoV4V1 implements INodeType {
 						} else if (operation === 'create') {
 							const projectId = this.getNodeParameter('projectId', i) as string;
 							const name = this.getNodeParameter('name', i) as string;
-							const access = this.getNodeParameter('access', i) as string;
 							const additionalFields = this.getNodeParameter(
 								'additionalFields',
 								i,
 								{},
 							) as IDataObject;
-							const data: IDataObject = { type: 'asset', name, access };
+							const data: IDataObject = {
+								type: 'asset',
+								name,
+								access: additionalFields.access ?? 'public',
+							};
 							if (additionalFields.assetIds) {
 								const assetIds = splitIds(additionalFields.assetIds as string);
 								// The API rejects an empty array (minItems: 1)

@@ -40,6 +40,31 @@ function isTestWebhookUrl(url: string): boolean {
 	return url.includes('/webhook-test/');
 }
 
+function isNotFound(error: unknown): boolean {
+	return error instanceof NodeApiError && Number(error.httpCode) === 404;
+}
+
+function isLocalhost(url: string): boolean {
+	const { hostname } = new URL(url);
+	return ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+}
+
+/** Delete a webhook registration. A 404 means it is already gone. */
+async function deleteWebhook(
+	this: IHookFunctions,
+	accountId: string,
+	webhookId: string,
+): Promise<void> {
+	try {
+		await frameIoApiRequest.call(this, 'DELETE', `/v4/accounts/${accountId}/webhooks/${webhookId}`);
+	} catch (error) {
+		if (!isNotFound(error)) {
+			const apiError = error as NodeApiError;
+			throw apiError;
+		}
+	}
+}
+
 function isSignatureValid(
 	secret: string,
 	timestamp: string,
@@ -75,10 +100,6 @@ export class FrameIoV4Trigger implements INodeType {
 		},
 		inputs: [],
 		outputs: [NodeConnectionTypes.Main],
-		// A trigger has no execute() to call, so it must never be turned into an AI
-		// tool. n8n gates tool generation on the truthiness of this property, so it
-		// is declared and left unset rather than omitted.
-		usableAsTool: undefined,
 		builderHint: {
 			searchHint:
 				'Starts a workflow on Frame.io V4 webhook events on files, folders, comments, shares, projects, collections and metadata. The webhook is registered automatically on a workspace when the workflow is activated.',
@@ -274,34 +295,33 @@ export class FrameIoV4Trigger implements INodeType {
 				const accountId = this.getNodeParameter('accountId') as string;
 				const workspaceId = this.getNodeParameter('workspaceId') as string;
 				// Without the signing secret every delivery would fail verification, and
-				// the secret is only ever returned once — re-register instead of reusing.
+				// the secret is only ever returned once - re-register instead of reusing.
 				if (webhookData.webhookId !== undefined && webhookData.secret !== undefined) {
+					const webhookId = webhookData.webhookId as string;
+					let registeredUrl: string | undefined;
 					try {
 						const response = await frameIoApiRequest.call(
 							this,
 							'GET',
-							`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
+							`/v4/accounts/${accountId}/webhooks/${webhookId}`,
 						);
-						const registeredUrl = ((response.data ?? {}) as IDataObject).url as string | undefined;
-						if (registeredUrl === webhookUrl) {
-							return true;
-						}
-						// Only replace a registration of the same kind: a mismatch between a
-						// test and a production URL means the other one is still in use.
-						if (
-							registeredUrl !== undefined &&
-							isTestWebhookUrl(registeredUrl) === isTestWebhookUrl(webhookUrl)
-						) {
-							await frameIoApiRequest.call(
-								this,
-								'DELETE',
-								`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
-							);
-						}
+						registeredUrl = ((response.data ?? {}) as IDataObject).url as string | undefined;
 					} catch (error) {
-						this.logger.debug('Frame.io webhook not found or stale, re-registering', {
-							error,
-						});
+						if (!isNotFound(error)) {
+							const apiError = error as NodeApiError;
+							throw apiError;
+						}
+					}
+					if (registeredUrl === webhookUrl) {
+						return true;
+					}
+					// Only replace a registration of the same kind: a mismatch between a
+					// test and a production URL means the other one is still in use.
+					if (
+						registeredUrl !== undefined &&
+						isTestWebhookUrl(registeredUrl) === isTestWebhookUrl(webhookUrl)
+					) {
+						await deleteWebhook.call(this, accountId, webhookId);
 					}
 					delete webhookData.webhookId;
 					delete webhookData.secret;
@@ -310,25 +330,14 @@ export class FrameIoV4Trigger implements INodeType {
 				// Look for a stale webhook pointing at this n8n URL. Its signing
 				// secret is unrecoverable (only returned at creation), so remove
 				// it and let create() register a fresh one.
-				try {
-					const webhooks = await frameIoApiRequestAllItems.call(
-						this,
-						`/v4/accounts/${accountId}/workspaces/${workspaceId}/webhooks`,
-					);
-					for (const webhook of webhooks) {
-						if (webhook.url === webhookUrl) {
-							await frameIoApiRequest.call(
-								this,
-								'DELETE',
-								`/v4/accounts/${accountId}/webhooks/${webhook.id}`,
-							);
-						}
+				const webhooks = await frameIoApiRequestAllItems.call(
+					this,
+					`/v4/accounts/${accountId}/workspaces/${workspaceId}/webhooks`,
+				);
+				for (const webhook of webhooks) {
+					if (webhook.url === webhookUrl) {
+						await deleteWebhook.call(this, accountId, webhook.id as string);
 					}
-				} catch (error) {
-					// Listing may fail on restricted permissions — create() will surface real errors
-					this.logger.debug('Frame.io webhook listing failed, create() will surface errors', {
-						error,
-					});
 				}
 
 				return false;
@@ -341,7 +350,7 @@ export class FrameIoV4Trigger implements INodeType {
 				const workspaceId = this.getNodeParameter('workspaceId') as string;
 				const events = this.getNodeParameter('events') as string[];
 
-				if (webhookUrl.includes('//localhost')) {
+				if (isLocalhost(webhookUrl)) {
 					throw new NodeOperationError(
 						this.getNode(),
 						'The webhook cannot work on "localhost". Please set up n8n on a custom domain or start with "--tunnel"!',
@@ -382,19 +391,10 @@ export class FrameIoV4Trigger implements INodeType {
 				const accountId = this.getNodeParameter('accountId') as string;
 
 				if (webhookData.webhookId !== undefined) {
-					try {
-						await frameIoApiRequest.call(
-							this,
-							'DELETE',
-							`/v4/accounts/${accountId}/webhooks/${webhookData.webhookId}`,
-						);
-					} catch (error) {
-						this.logger.debug('Failed to delete the Frame.io webhook', { error });
-						return false;
-					}
-					delete webhookData.webhookId;
-					delete webhookData.secret;
+					await deleteWebhook.call(this, accountId, webhookData.webhookId as string);
 				}
+				delete webhookData.webhookId;
+				delete webhookData.secret;
 				return true;
 			},
 		},
@@ -445,7 +445,7 @@ export class FrameIoV4Trigger implements INodeType {
 					);
 					returnItem = { ...bodyData, resource_data: response.data as IDataObject };
 				} catch (error) {
-					// The resource may already be deleted (e.g. *.deleted events) — emit the skinny payload
+					// The resource may already be deleted (e.g. *.deleted events) - emit the skinny payload
 					this.logger.debug('Could not resolve the Frame.io resource for this event', { error });
 				}
 			}

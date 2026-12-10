@@ -172,21 +172,6 @@ export const fileFields: INodeProperties[] = [
 		displayName: 'File Name',
 		name: 'fileName',
 		type: 'string',
-		default: '',
-		description:
-			'Name of the file to create in Frame.io, including the extension. Leave empty to use the file name of the binary data.',
-		displayOptions: {
-			show: {
-				resource: ['file'],
-				operation: ['upload'],
-				uploadFrom: ['binaryData'],
-			},
-		},
-	},
-	{
-		displayName: 'File Name',
-		name: 'fileName',
-		type: 'string',
 		required: true,
 		default: '',
 		description:
@@ -228,6 +213,19 @@ export const fileFields: INodeProperties[] = [
 		},
 		options: [
 			{
+				displayName: 'File Name',
+				name: 'fileName',
+				type: 'string',
+				default: '',
+				description:
+					'Name of the file to create in Frame.io, including the extension. Leave empty to use the file name of the binary data.',
+				displayOptions: {
+					show: {
+						'/uploadFrom': ['binaryData'],
+					},
+				},
+			},
+			{
 				displayName: 'Max Wait Time',
 				name: 'maxWaitTime',
 				type: 'number',
@@ -252,57 +250,6 @@ export const fileFields: INodeProperties[] = [
 	//              file: download
 	// ----------------------------------------
 	{
-		displayName: 'Rendition',
-		name: 'rendition',
-		type: 'options',
-		options: [
-			{
-				name: 'Efficient',
-				value: 'efficient',
-				description: 'Compressed transcoded rendition optimized for size',
-			},
-			{
-				name: 'High Quality',
-				value: 'high_quality',
-				description: 'High-quality transcoded rendition',
-			},
-			{
-				name: 'Original',
-				value: 'original',
-				description: 'The originally uploaded file',
-			},
-			{
-				name: 'Scrub Sheet',
-				value: 'scrub_sheet',
-				description: 'Scrub sheet image generated for video files',
-			},
-			{
-				name: 'Thumbnail',
-				value: 'thumbnail',
-				description: 'Thumbnail image',
-			},
-			{
-				name: 'Thumbnail High Quality',
-				value: 'thumbnail_high_quality',
-				description: 'High-quality thumbnail image',
-			},
-			{
-				name: 'Video H264 180p',
-				value: 'video_h264_180',
-				description: 'Low-resolution H.264 video rendition',
-			},
-		],
-		default: 'original',
-		description:
-			'Which rendition of the file to download. Transcoded renditions are only available once the file has been fully processed.',
-		displayOptions: {
-			show: {
-				resource: ['file'],
-				operation: ['download'],
-			},
-		},
-	},
-	{
 		displayName: 'Put Output File in Field',
 		name: 'binaryPropertyName',
 		type: 'string',
@@ -315,6 +262,66 @@ export const fileFields: INodeProperties[] = [
 				operation: ['download'],
 			},
 		},
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add option',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['file'],
+				operation: ['download'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Rendition',
+				name: 'rendition',
+				type: 'options',
+				options: [
+					{
+						name: 'Efficient',
+						value: 'efficient',
+						description: 'Compressed transcoded rendition optimized for size',
+					},
+					{
+						name: 'High Quality',
+						value: 'high_quality',
+						description: 'High-quality transcoded rendition',
+					},
+					{
+						name: 'Original',
+						value: 'original',
+						description: 'The originally uploaded file',
+					},
+					{
+						name: 'Scrub Sheet',
+						value: 'scrub_sheet',
+						description: 'Scrub sheet image generated for video files',
+					},
+					{
+						name: 'Thumbnail',
+						value: 'thumbnail',
+						description: 'Thumbnail image',
+					},
+					{
+						name: 'Thumbnail High Quality',
+						value: 'thumbnail_high_quality',
+						description: 'High-quality thumbnail image',
+					},
+					{
+						name: 'Video H264 180p',
+						value: 'video_h264_180',
+						description: 'Low-resolution H.264 video rendition',
+					},
+				],
+				default: 'original',
+				description:
+					'Which rendition of the file to download. Transcoded renditions are only available once the file has been fully processed.',
+			},
+		],
 	},
 	// ----------------------------------------
 	//              file: get
@@ -439,20 +446,6 @@ export const fileFields: INodeProperties[] = [
 	//              file: copy
 	// ----------------------------------------
 	{
-		displayName: 'Destination Folder ID',
-		name: 'targetFolderId',
-		type: 'string',
-		default: '',
-		description:
-			'ID of the folder to copy the file into. Leave empty to copy into the same folder.',
-		displayOptions: {
-			show: {
-				resource: ['file'],
-				operation: ['copy'],
-			},
-		},
-	},
-	{
 		displayName: 'Options',
 		name: 'options',
 		type: 'collection',
@@ -484,6 +477,14 @@ export const fileFields: INodeProperties[] = [
 				type: 'boolean',
 				default: false,
 				description: 'Whether to copy the metadata of the file',
+			},
+			{
+				displayName: 'Destination Folder ID',
+				name: 'targetFolderId',
+				type: 'string',
+				default: '',
+				description:
+					'ID of the folder to copy the file into. Leave empty to copy into the same folder.',
 			},
 		],
 	},

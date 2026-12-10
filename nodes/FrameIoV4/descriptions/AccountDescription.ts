@@ -63,30 +63,6 @@ export const accountFields: INodeProperties[] = [
 		},
 	},
 	{
-		displayName: 'Search Engine',
-		name: 'engine',
-		type: 'options',
-		options: [
-			{
-				name: 'Keyword',
-				value: 'lexical',
-				description: 'Match the words of the query',
-			},
-			{
-				name: 'Natural Language',
-				value: 'nlp',
-				description: 'Interpret the query as a description, e.g. "red car driving on a highway"',
-			},
-		],
-		default: 'lexical',
-		displayOptions: {
-			show: {
-				resource: ['account'],
-				operation: ['search'],
-			},
-		},
-	},
-	{
 		displayName: 'Return All',
 		name: 'returnAll',
 		type: 'boolean',
@@ -157,6 +133,26 @@ export const accountFields: INodeProperties[] = [
 			},
 		},
 		options: [
+			{
+				displayName: 'Search Engine',
+				name: 'engine',
+				type: 'options',
+				options: [
+					{
+						name: 'Keyword',
+						value: 'lexical',
+						description: 'Match the words of the query',
+					},
+					{
+						name: 'Natural Language',
+						value: 'nlp',
+						description:
+							'Interpret the query as a description, e.g. "red car driving on a highway"',
+					},
+				],
+				default: 'lexical',
+				description: 'How to interpret the query. Defaults to Keyword.',
+			},
 			{
 				displayName: 'Search In',
 				name: 'searchIn',
