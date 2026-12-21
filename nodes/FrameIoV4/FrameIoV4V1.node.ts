@@ -152,7 +152,8 @@ export class FrameIoV4V1 implements INodeType {
 		name: 'frameIoV4',
 		icon: { light: 'file:../../icons/frameio.svg', dark: 'file:../../icons/frameio.dark.svg' },
 		group: ['transform'],
-		version: 1,
+		version: [1, 2],
+		defaultVersion: 2,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description: 'Interact with the Frame.io V4 API (Adobe)',
 		defaults: {
@@ -296,6 +297,9 @@ export class FrameIoV4V1 implements INodeType {
 		const returnData: INodeExecutionData[] = [];
 		const resource = this.getNodeParameter('resource', 0);
 		const operation = this.getNodeParameter('operation', 0);
+		// Version 2 moved optional fields into collections; version 1 nodes keep
+		// reading them from the top level, where their workflows saved them.
+		const isV1 = this.getNode().typeVersion < 2;
 
 		for (let i = 0; i < items.length; i++) {
 			try {
@@ -313,7 +317,10 @@ export class FrameIoV4V1 implements INodeType {
 						const accountId = this.getNodeParameter('accountId', i) as string;
 						const query = this.getNodeParameter('query', i) as string;
 						const options = this.getNodeParameter('options', i, {}) as IDataObject;
-						const body: IDataObject = { engine: options.engine ?? 'lexical', query };
+						const engine = isV1
+							? (this.getNodeParameter('engine', i) as string)
+							: ((options.engine as string) ?? 'lexical');
+						const body: IDataObject = { engine, query };
 						const searchIn = (options.searchIn ?? []) as string[];
 						if (searchIn.length > 0) {
 							body.filters = {
@@ -556,7 +563,9 @@ export class FrameIoV4V1 implements INodeType {
 						} else if (operation === 'getAll') {
 							const folderId = this.getNodeParameter('folderId', i) as string;
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;
-							const types = (options.types ?? []) as string[];
+							const types = (
+								isV1 ? this.getNodeParameter('types', i, []) : (options.types ?? [])
+							) as string[];
 							const qs: IDataObject = {};
 							if (types.length > 0) {
 								qs.type = types.join(',');
@@ -601,7 +610,12 @@ export class FrameIoV4V1 implements INodeType {
 						if (operation === 'copy') {
 							const fileId = this.getNodeParameter('fileId', i) as string;
 							const options = this.getNodeParameter('options', i, {}) as IDataObject;
-							const targetFolderId = ((options.targetFolderId as string) ?? '').trim();
+							const targetFolderId =
+								(
+									(isV1
+										? this.getNodeParameter('targetFolderId', i, '')
+										: options.targetFolderId) as string | undefined
+								)?.trim() ?? '';
 							const qs: IDataObject = {};
 							copyOptionsToQs(qs, options);
 							const body = targetFolderId ? { data: { parent_id: targetFolderId } } : undefined;
@@ -643,8 +657,10 @@ export class FrameIoV4V1 implements INodeType {
 						} else if (operation === 'download') {
 							const fileId = this.getNodeParameter('fileId', i) as string;
 							const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
-							const options = this.getNodeParameter('options', i, {}) as IDataObject;
-							const rendition = (options.rendition as string) || 'original';
+							const rendition = isV1
+								? (this.getNodeParameter('rendition', i) as string)
+								: ((this.getNodeParameter('options', i, {}) as IDataObject).rendition as string) ||
+									'original';
 							const response = await frameIoApiRequest.call(
 								this,
 								'GET',
@@ -795,7 +811,12 @@ export class FrameIoV4V1 implements INodeType {
 								const binaryData = this.helpers.assertBinaryData(i, binaryPropertyName);
 								const buffer = await this.helpers.getBinaryDataBuffer(i, binaryPropertyName);
 								const name =
-									((options.fileName as string) ?? '').trim() || binaryData.fileName || 'unnamed';
+									(
+										(isV1 ? this.getNodeParameter('fileName', i, '') : options.fileName) as
+											string | undefined
+									)?.trim() ||
+									binaryData.fileName ||
+									'unnamed';
 								const response = await frameIoApiRequest.call(
 									this,
 									'POST',
@@ -911,14 +932,17 @@ export class FrameIoV4V1 implements INodeType {
 						} else if (operation === 'update') {
 							const commentId = this.getNodeParameter('commentId', i) as string;
 							const updateFields = this.getNodeParameter('updateFields', i, {}) as IDataObject;
-							const text = (updateFields.text as string) ?? '';
+							const text = ((isV1 ? this.getNodeParameter('text', i, '') : updateFields.text) ??
+								'') as string;
 							// The API keeps the current text when it is omitted
 							const data: IDataObject = text === '' ? {} : { text };
 							buildCommentBody(data, updateFields);
 							if (Object.keys(data).length === 0) {
 								throw new NodeOperationError(
 									this.getNode(),
-									'Please add at least one field to update',
+									isV1
+										? 'Please enter a new text or add at least one field to update'
+										: 'Please add at least one field to update',
 									{ itemIndex: i },
 								);
 							}
@@ -952,7 +976,9 @@ export class FrameIoV4V1 implements INodeType {
 							const data: IDataObject = {
 								type: 'asset',
 								name,
-								access: additionalFields.access ?? 'public',
+								access: isV1
+									? (this.getNodeParameter('access', i) as string)
+									: (additionalFields.access ?? 'public'),
 							};
 							if (additionalFields.assetIds) {
 								const assetIds = splitIds(additionalFields.assetIds as string);

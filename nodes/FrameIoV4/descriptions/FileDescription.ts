@@ -172,6 +172,22 @@ export const fileFields: INodeProperties[] = [
 		displayName: 'File Name',
 		name: 'fileName',
 		type: 'string',
+		default: '',
+		description:
+			'Name of the file to create in Frame.io, including the extension. Leave empty to use the file name of the binary data.',
+		displayOptions: {
+			show: {
+				'@version': [1],
+				resource: ['file'],
+				operation: ['upload'],
+				uploadFrom: ['binaryData'],
+			},
+		},
+	},
+	{
+		displayName: 'File Name',
+		name: 'fileName',
+		type: 'string',
 		required: true,
 		default: '',
 		description:
@@ -222,6 +238,7 @@ export const fileFields: INodeProperties[] = [
 				displayOptions: {
 					show: {
 						'/uploadFrom': ['binaryData'],
+						'@version': [{ _cnd: { gte: 2 } }],
 					},
 				},
 			},
@@ -250,6 +267,58 @@ export const fileFields: INodeProperties[] = [
 	//              file: download
 	// ----------------------------------------
 	{
+		displayName: 'Rendition',
+		name: 'rendition',
+		type: 'options',
+		options: [
+			{
+				name: 'Efficient',
+				value: 'efficient',
+				description: 'Compressed transcoded rendition optimized for size',
+			},
+			{
+				name: 'High Quality',
+				value: 'high_quality',
+				description: 'High-quality transcoded rendition',
+			},
+			{
+				name: 'Original',
+				value: 'original',
+				description: 'The originally uploaded file',
+			},
+			{
+				name: 'Scrub Sheet',
+				value: 'scrub_sheet',
+				description: 'Scrub sheet image generated for video files',
+			},
+			{
+				name: 'Thumbnail',
+				value: 'thumbnail',
+				description: 'Thumbnail image',
+			},
+			{
+				name: 'Thumbnail High Quality',
+				value: 'thumbnail_high_quality',
+				description: 'High-quality thumbnail image',
+			},
+			{
+				name: 'Video H264 180p',
+				value: 'video_h264_180',
+				description: 'Low-resolution H.264 video rendition',
+			},
+		],
+		default: 'original',
+		description:
+			'Which rendition of the file to download. Transcoded renditions are only available once the file has been fully processed.',
+		displayOptions: {
+			show: {
+				'@version': [1],
+				resource: ['file'],
+				operation: ['download'],
+			},
+		},
+	},
+	{
 		displayName: 'Put Output File in Field',
 		name: 'binaryPropertyName',
 		type: 'string',
@@ -271,6 +340,7 @@ export const fileFields: INodeProperties[] = [
 		default: {},
 		displayOptions: {
 			show: {
+				'@version': [{ _cnd: { gte: 2 } }],
 				resource: ['file'],
 				operation: ['download'],
 			},
@@ -318,6 +388,7 @@ export const fileFields: INodeProperties[] = [
 					},
 				],
 				default: 'original',
+				displayOptions: { show: { '@version': [{ _cnd: { gte: 2 } }] } },
 				description:
 					'Which rendition of the file to download. Transcoded renditions are only available once the file has been fully processed.',
 			},
@@ -446,6 +517,21 @@ export const fileFields: INodeProperties[] = [
 	//              file: copy
 	// ----------------------------------------
 	{
+		displayName: 'Destination Folder ID',
+		name: 'targetFolderId',
+		type: 'string',
+		default: '',
+		description:
+			'ID of the folder to copy the file into. Leave empty to copy into the same folder.',
+		displayOptions: {
+			show: {
+				'@version': [1],
+				resource: ['file'],
+				operation: ['copy'],
+			},
+		},
+	},
+	{
 		displayName: 'Options',
 		name: 'options',
 		type: 'collection',
@@ -483,6 +569,7 @@ export const fileFields: INodeProperties[] = [
 				name: 'targetFolderId',
 				type: 'string',
 				default: '',
+				displayOptions: { show: { '@version': [{ _cnd: { gte: 2 } }] } },
 				description:
 					'ID of the folder to copy the file into. Leave empty to copy into the same folder.',
 			},
