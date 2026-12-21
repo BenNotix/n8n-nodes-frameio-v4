@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-frameio-v4",
-	"version": "1.2.1",
+	"version": "1.2.2",
 	"description": "n8n community nodes for the Frame.io V4 API (Adobe) - projects, folders, files, uploads, comments, shares, version stacks and webhook triggers",
 	"keywords": [
 		"n8n-community-node-package",
@@ -48,7 +48,7 @@
 		]
 	},
 	"devDependencies": {
-		"@n8n/node-cli": "^1.5.3",
+		"@n8n/node-cli": "^1.6.5",
 		"eslint": "^9.39.5",
 		"prettier": "^3.10.2",
 		"release-it": "^21.1.3",

@@ -13,7 +13,7 @@ It ships two nodes:
 
 > ⚠️ This package targets the **V4 API** (`api.frame.io/v4`) used by Frame.io V4 accounts signed in with an Adobe ID. It does not work with legacy Frame.io (V2/V3 API) accounts.
 
-[Installation](#installation) · [Credentials](#credentials) · [Nodes & operations](#nodes--operations) · [Usage examples](#usage-examples) · [Limitations](#known-limitations) · [Version 1.2.1](#version-121) · [Resources](#resources)
+[Installation](#installation) · [Credentials](#credentials) · [Nodes & operations](#nodes--operations) · [Usage examples](#usage-examples) · [Limitations](#known-limitations) · [Versions](#versions) · [Resources](#resources)
 
 ## Installation
 
@@ -69,17 +69,17 @@ This is a transitional mechanism: prefer OAuth2 when possible.
 
 ### Frame.io V4 (actions)
 
-| Resource | Operations |
-|---|---|
-| Account | Get Many, Search |
-| Comment | Create, Delete, Get, Get Many, Update |
-| File | Copy, Copy Many, Delete, Download, Get, Get Many, Get Upload Status, Move, Move Many, Update, Upload |
-| Folder | Copy Many, Create, Delete, Get, Get Many (list contents), Move Many, Update |
-| Project | Create, Delete, Get, Get Many, Get Recently Deleted, Update |
-| Share | Add Asset, Create, Delete, Get, Get Activity, Get Assets, Get Many, Remove Asset, Update |
-| User | Get Current User |
-| Version Stack | Create, Get, Get Children, Get Many |
-| Workspace | Create, Delete, Get, Get Many, Update |
+| Resource      | Operations                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| Account       | Get Many, Search                                                                                     |
+| Comment       | Create, Delete, Get, Get Many, Update                                                                |
+| File          | Copy, Copy Many, Delete, Download, Get, Get Many, Get Upload Status, Move, Move Many, Update, Upload |
+| Folder        | Copy Many, Create, Delete, Get, Get Many (list contents), Move Many, Update                          |
+| Project       | Create, Delete, Get, Get Many, Get Recently Deleted, Update                                          |
+| Share         | Add Asset, Create, Delete, Get, Get Activity, Get Assets, Get Many, Remove Asset, Update             |
+| User          | Get Current User                                                                                     |
+| Version Stack | Create, Get, Get Children, Get Many                                                                  |
+| Workspace     | Create, Delete, Get, Get Many, Update                                                                |
 
 Highlights:
 
@@ -96,17 +96,17 @@ Highlights:
 
 #### Optional fields
 
-Required fields are always shown on the node. Optional fields are in the **Options**, **Additional Fields** or **Update Fields** collection of each operation. Click **Add option** or **Add Field** to set them. These optional fields are in a collection:
+Required fields are always shown on the node. Optional fields are in the **Options**, **Additional Fields** or **Update Fields** collection of each operation. Click **Add option** or **Add Field** to set them. On nodes added with 1.2.2 or later (node version 2), these optional fields are in a collection:
 
-| Operation | Field | Collection | Default when not set |
-|---|---|---|---|
-| Account > Search | Search Engine | Options | Keyword |
-| Comment > Update | Text | Update Fields | Keep the current text |
-| File > Copy | Destination Folder ID | Options | Same folder as the file |
-| File > Download | Rendition | Options | Original |
-| File > Upload (Binary Data) | File Name | Options | File name of the binary data |
-| Folder > Get Many | Types | Options | All types |
-| Share > Create | Access | Additional Fields | Public |
+| Operation                   | Field                 | Collection        | Default when not set         |
+| --------------------------- | --------------------- | ----------------- | ---------------------------- |
+| Account > Search            | Search Engine         | Options           | Keyword                      |
+| Comment > Update            | Text                  | Update Fields     | Keep the current text        |
+| File > Copy                 | Destination Folder ID | Options           | Same folder as the file      |
+| File > Download             | Rendition             | Options           | Original                     |
+| File > Upload (Binary Data) | File Name             | Options           | File name of the binary data |
+| Folder > Get Many           | Types                 | Options           | All types                    |
+| Share > Create              | Access                | Additional Fields | Public                       |
 
 List operations (**Get Many**, **Search**, **Get Children**, **Get Assets**, **Get Activity**, **Get Recently Deleted**) have **Return All** and **Limit** only. The node follows the Frame.io pagination cursor itself.
 
@@ -125,42 +125,39 @@ Options:
 
 **Post to Slack when a video is ready for review**
 
-1. *Frame.io V4 Trigger* - event `file.ready`, Resolve Data on
-2. *Slack* - post `{{$json.resource_data.name}}` and `{{$json.resource_data.view_url}}`
+1. _Frame.io V4 Trigger_ - event `file.ready`, Resolve Data on
+2. _Slack_ - post `{{$json.resource_data.name}}` and `{{$json.resource_data.view_url}}`
 
 **Upload render outputs and share them**
 
-1. *(any node producing binary data, e.g. HTTP Request / FTP)*
-2. *Frame.io V4* - File > Upload (Binary Data, Wait for Upload on)
-3. *Frame.io V4* - Share > Create with `asset_ids` = `{{$json.id}}`
+1. _(any node producing binary data, e.g. HTTP Request / FTP)_
+2. _Frame.io V4_ - File > Upload (Binary Data, Wait for Upload on)
+3. _Frame.io V4_ - Share > Create with `asset_ids` = `{{$json.id}}`
 
 **Log every new comment to a Google Sheet**
 
-1. *Frame.io V4 Trigger* - event `comment.created`
-2. *Google Sheets* - append `{{$json.resource_data.text}}`, `{{$json.resource_data.timestamp}}`
+1. _Frame.io V4 Trigger_ - event `comment.created`
+2. _Google Sheets_ - append `{{$json.resource_data.text}}`, `{{$json.resource_data.timestamp}}`
 
 ## Known limitations
 
-- **Comment replies cannot be created** - the V4 API doesn't expose reply creation yet (replies are readable via the *Include > Replies* option on Comment > Get/Get Many).
+- **Comment replies cannot be created** - the V4 API doesn't expose reply creation yet (replies are readable via the _Include > Replies_ option on Comment > Get/Get Many).
 - Shares only support the V4 `asset` type with `public`/`secure` access (V2-style review links/presentations don't exist in V4).
 - Some write endpoints are rate-limited by Frame.io to 10 calls/min per user - large loops may hit HTTP 429.
 - Webhook events fire for **all projects of the selected workspace**; filter by `project.id` in your workflow if needed.
 
-## Version 1.2.1
+## Versions
 
-Version 1.2.1 moves these optional fields from the top level of the node into a collection, to meet the n8n community node guidelines:
+Version 1.2.2 restores how workflows built before 1.2.1 behave. The Frame.io V4 node now has two versions:
 
-- **Account > Search**: Search Engine is now in **Options**.
-- **Comment > Update**: Text is now in **Update Fields**.
-- **File > Copy**: Destination Folder ID is now in **Options**.
-- **File > Download**: Rendition is now in **Options**.
-- **File > Upload** (Binary Data): File Name is now in **Options**.
-- **Folder > Get Many**: Types is now in **Options**.
-- **Share > Create**: Access is now in **Additional Fields**.
+- **Version 2** (new nodes): the optional fields in the table above are in their collections.
+- **Version 1** (nodes added before 1.2.2): Search Engine, Text, Destination Folder ID, Rendition, File Name, Types and Access stay at the top level, where those workflows saved them. Their saved values are used again, so a Share > Create node set to **Secure** creates a secure share.
 
-**Action required:** if an existing workflow sets one of these fields, set it again in its new collection. Until you do, the node ignores the old value and uses the default from the table in [Optional fields](#optional-fields). A Comment > Update node that only set Text stops with an error until you add Text to Update Fields.
+Nothing needs to change in existing workflows. To use the new layout, add a new Frame.io V4 node.
 
-Other changes:
+If you edited a workflow with 1.2.1 and moved a value into its new collection, set it again at the top level of that node.
+
+Version 1.2.1 also changed the following:
 
 - The trigger now stops with an error when Frame.io returns an error other than 404 while it checks, creates or deletes its webhook. Before, the trigger ignored these errors.
 - The trigger also rejects `127.0.0.1` and `[::1]` webhook URLs, as it already did for `localhost`.

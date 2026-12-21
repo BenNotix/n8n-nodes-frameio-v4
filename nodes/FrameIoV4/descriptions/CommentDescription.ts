@@ -96,6 +96,27 @@ export const commentFields: INodeProperties[] = [
 			},
 		},
 	},
+	// ----------------------------------------
+	//             comment: update
+	// ----------------------------------------
+	{
+		displayName: 'Text',
+		name: 'text',
+		type: 'string',
+		typeOptions: {
+			rows: 3,
+		},
+		default: '',
+		description:
+			'New text of the comment. Leave empty to keep the current text and only change the fields below.',
+		displayOptions: {
+			show: {
+				'@version': [1],
+				resource: ['comment'],
+				operation: ['update'],
+			},
+		},
+	},
 	{
 		displayName: 'Additional Fields',
 		name: 'additionalFields',
@@ -210,6 +231,7 @@ export const commentFields: INodeProperties[] = [
 					rows: 3,
 				},
 				default: '',
+				displayOptions: { show: { '@version': [{ _cnd: { gte: 2 } }] } },
 				description: 'New text of the comment',
 			},
 			{

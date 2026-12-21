@@ -171,6 +171,32 @@ export const shareFields: INodeProperties[] = [
 		},
 	},
 	{
+		displayName: 'Access',
+		name: 'access',
+		type: 'options',
+		options: [
+			{
+				name: 'Public',
+				value: 'public',
+				description: 'Anyone with the link can view',
+			},
+			{
+				name: 'Secure',
+				value: 'secure',
+				description: 'Only invited reviewers can view',
+			},
+		],
+		default: 'public',
+		description: 'Access level of the share',
+		displayOptions: {
+			show: {
+				'@version': [1],
+				resource: ['share'],
+				operation: ['create'],
+			},
+		},
+	},
+	{
 		displayName: 'Asset ID',
 		name: 'assetId',
 		type: 'string',
@@ -214,6 +240,7 @@ export const shareFields: INodeProperties[] = [
 					},
 				],
 				default: 'public',
+				displayOptions: { show: { '@version': [{ _cnd: { gte: 2 } }] } },
 				description: 'Access level of the share. Defaults to Public.',
 			},
 			{
